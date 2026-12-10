@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f7fb">
+    <meta name="description" content="BorrowBox makes it easy to borrow the useful things already on campus.">
+    <title>BorrowBox — Campus lending, made simple</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="BorrowBox home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 36 36" fill="none"><path d="M7 11.5 18 5l11 6.5v13L18 31 7 24.5v-13Z" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="m7.5 11.7 10.5 6.2 10.5-6.2M18 18v12" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="m13 8 11 6.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+          </span>
+          <span class="brand-name">borrowbox<span>.</span></span>
+        </a>
+        <nav class="main-nav" aria-label="Main navigation">
+          <button class="nav-link is-active" data-view="browse">Discover</button>
+          <button class="nav-link" data-view="requests" id="my-requests-link" hidden>My requests</button>
+          <button class="nav-link" data-view="staff" id="staff-link" hidden>Staff console</button>
+        </nav>
+        <div class="account-area" id="account-area">
+          <button class="button button-outline button-small" data-action="open-auth">Sign in</button>
+          <button class="button button-primary button-small" data-action="open-auth" data-auth-mode="register">Create account</button>
+        </div>
+      </header>
+
+      <main id="main-content">
+        <section class="hero">
+          <div class="hero-copy">
+            <div class="eyebrow"><span class="eyebrow-dot"></span> Your campus, shared</div>
+            <h1>Need it for a day?<br><span>Borrow it here.</span></h1>
+            <p>Find the little things that make a big difference. Borrow useful campus gear from your community, free and easy.</p>
+            <a href="#catalog" class="button button-primary hero-cta">Explore the collection <span aria-hidden="true">↘</span></a>
+            <div class="hero-note"><span class="avatar-stack" aria-hidden="true"><i>✦</i><i>⌂</i><i>↗</i></span><span>Made for students, managed by campus staff</span></div>
+          </div>
+          <div class="hero-art" aria-hidden="true">
+            <div class="art-glow"></div>
+            <div class="art-card art-card-back"><span class="art-symbol">⌁</span><span class="art-card-label">ready when you are</span></div>
+            <div class="art-card art-card-front"><div class="art-topline"><span>ON CAMPUS</span><span class="art-live"><i></i> AVAILABLE</span></div><div class="art-device">⌑</div><div class="art-info"><strong>Everyday essentials</strong><span>Shared by your campus community</span></div></div>
+            <span class="art-spark spark-one">✳</span><span class="art-spark spark-two">✦</span>
+          </div>
+        </section>
+
+        <section class="catalog-section" id="catalog">
+          <div class="section-heading">
+            <div><div class="eyebrow muted-eyebrow">THE BORROW BOX</div><h2>Find your next essential</h2><p>Browse a few campus favorites, or search for exactly what you need.</p></div>
+            <div class="catalog-count" id="catalog-count"></div>
+          </div>
+          <div class="catalog-layout">
+            <aside class="filter-panel" aria-label="Item filters">
+              <div class="filter-title"><span>Filters</span><button class="text-button" id="clear-filters">Clear all</button></div>
+              <label class="search-box"><span class="search-icon" aria-hidden="true">⌕</span><span class="sr-only">Search items</span><input id="search-input" type="search" placeholder="Search items..." autocomplete="off"></label>
+              <div class="filter-group"><h3>Category</h3><div id="category-options" class="category-options"></div></div>
+              <div class="filter-group availability-filter"><h3>Availability</h3><label class="check-row"><input id="available-only" type="checkbox"><span class="check-custom"></span><span>Available now</span></label></div>
+              <div class="borrow-tip"><span class="tip-icon">✦</span><div><strong>Good to know</strong><p>Borrow for up to 3 days. Pick-up and return dates are confirmed by campus staff.</p></div></div>
+            </aside>
+            <div class="catalog-content"><div id="item-grid" class="item-grid" aria-live="polite"></div></div>
+          </div>
+        </section>
+
+        <section class="service-strip">
+          <div class="service-step"><span class="step-number">01</span><div><strong>Find what you need</strong><p>Browse helpful gear in your campus community.</p></div></div>
+          <div class="service-divider" aria-hidden="true"></div>
+          <div class="service-step"><span class="step-number">02</span><div><strong>Send a request</strong><p>Choose your dates and we’ll take it from there.</p></div></div>
+          <div class="service-divider" aria-hidden="true"></div>
+          <div class="service-step"><span class="step-number">03</span><div><strong>Pick up &amp; enjoy</strong><p>Staff will confirm when your item is ready.</p></div></div>
+        </section>
+      </main>
+
+      <footer class="footer"><a class="brand footer-brand" href="/"><span class="brand-mark" aria-hidden="true">B</span><span class="brand-name">borrowbox<span>.</span></span></a><span>A little sharing goes a long way.</span><span class="footer-campus">A campus community service</span></footer>
+    </div>
+
+    <div class="modal-backdrop" id="modal-backdrop" hidden>
+      <section class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <button class="modal-close" type="button" aria-label="Close dialog" data-action="close-modal">×</button>
+        <div id="modal-content"></div>
+      </section>
+    </div>
+    <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+  </body>
+</html>

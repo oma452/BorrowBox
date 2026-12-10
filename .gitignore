@@ -10,6 +10,8 @@ node_modules/
 *.db
 *.db-shm
 *.db-wal
+data/*.sqlite
+data/*.sqlite-*
 
 # OS files
 .DS_Store

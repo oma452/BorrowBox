@@ -11,42 +11,100 @@ and lab kits. Staff approve requests and track each loan.
 | Omar Shibl (team leader) | 231147 | omar.mohamed190@msa.edu.eg | oma452 |
 | Ahmed Walid | 220953 | ahmed.walid5@msa.edu.eg | ahmedwalid00 |
 
+## Features
+
+- Browse, search, and filter real inventory by category and current availability.
+- Register and sign in as a student; student passwords are hashed with bcrypt.
+- Submit borrowing requests stored in SQLite and track their status.
+- Staff-only dashboard to review, approve, reject, pick up, and return loans.
+- Staff can add inventory and deactivate/reactivate items.
+- Server-enforced role authorization, CSRF protection, HttpOnly/SameSite session cookies
+  (Secure in production),
+  parameterized SQL, and request validation.
+- Responsive vanilla HTML, CSS, and JavaScript frontend.
+
 ## User journeys
 
 ### J1 Browse
 
-- **User:** Student
-- **Action:** Searches for an item and filters by category and availability.
-- **Server/data:** The server reads the item data and applies the search and
-  filter choices.
-- **Visible result:** Matching available items are shown to the student.
+Students can search for an item and filter by category and availability. The
+server reads active inventory and returns matching items from SQLite.
 
 ### J2 Submit
 
-- **User:** Student
-- **Action:** Submits a request to borrow an item.
-- **Server/data:** The server checks that the return date is after pickup, the
-  loan is no more than 3 days, and there is no overlapping booking. If valid,
-  it saves the request as **Pending**.
-- **Visible result:** The student sees confirmation that the request is
-  pending, or an explanation of the validation error.
+Students submit a borrowing request with pickup and return dates. The server
+validates both dates, enforces the three-day maximum, checks for conflicts with
+approved or active bookings, and saves valid requests with **Pending** status.
+Requests remain stored across server restarts.
 
-### J3 Update
+### J3 Staff review
 
-- **User:** Staff
-- **Action:** Approves, rejects, marks picked up, or marks returned for a loan.
-- **Server/data:** The server checks that the user is staff, then updates the
-  loan status. Students are not allowed to perform these actions.
-- **Visible result:** Staff see the updated status; students cannot make staff
-  status changes.
+Staff can view all requests and change statuses through the supported flow:
+**Pending** → **Approved** → **Picked up** → **Returned**, or **Pending** →
+**Rejected**. The server rejects invalid transitions and overlapping approvals.
+Students can only retrieve their own requests and cannot change statuses.
 
-## Setup
+## Requirements
 
-Coming in a later milestone.
+- Node.js 22.5 or later (uses the built-in `node:sqlite` module)
+- npm
 
-## M0 files
+## Install and run
 
-- `README.md` explains the project, team, and user journeys.
-- `docs/scope.md` defines what is included and excluded from the project.
-- `.gitignore` prevents dependencies, secrets, databases, and OS files from
-  being committed.
+```sh
+npm install
+cp .env.example .env
+npm start
+```
+
+Open [http://localhost:3000](http://localhost:3000). The app creates
+`data/borrowbox.sqlite` on first run and seeds a starter catalog plus local
+demo accounts. The default local session secret is for development only; set
+a unique `BORROWBOX_SESSION_SECRET` before deploying.
+
+### Demo accounts
+
+| Role | Email | Password |
+|---|---|---|
+| Student | `student@borrowbox.edu` | `BorrowBoxStudent!26` |
+| Staff | `staff@borrowbox.edu` | `BorrowBoxStaff!26` |
+
+These demo users are created only outside production. In production, set
+`NODE_ENV=production` and configure `BOOTSTRAP_STAFF_EMAIL` and
+`BOOTSTRAP_STAFF_PASSWORD` (optionally `BOOTSTRAP_STAFF_NAME`) to provision an
+initial staff account. Student registration remains available.
+
+## Configuration
+
+Copy `.env.example` to `.env` for local configuration:
+
+| Variable | Purpose | Default |
+|---|---|---|
+| `PORT` | HTTP port | `3000` |
+| `BORROWBOX_DB` | SQLite database file | `./data/borrowbox.sqlite` |
+| `BORROWBOX_SESSION_SECRET` | Session signing secret | Local development value |
+| `NODE_ENV` | Runtime environment | `development` |
+| `BOOTSTRAP_STAFF_EMAIL` | Optional initial staff email | unset |
+| `BOOTSTRAP_STAFF_PASSWORD` | Optional initial staff password | unset |
+| `BOOTSTRAP_STAFF_NAME` | Optional initial staff display name | `BorrowBox Administrator` |
+
+For production, use a unique secret (for example, generate one with
+`node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`),
+set `NODE_ENV=production`, and serve the app over HTTPS.
+
+## Tests
+
+```sh
+npm test
+```
+
+The Node.js built-in test runner exercises catalog search/filtering, student
+registration and request validation, database persistence across reopen,
+student request privacy, booking conflicts, staff status transitions, inventory
+permissions, and CSRF enforcement.
+
+## Project documentation
+
+The project scope and role rules are documented in [`docs/scope.md`](docs/scope.md).
+Payments, notifications, university login, barcode scanning, and cloud hosting
+remain out of scope.
