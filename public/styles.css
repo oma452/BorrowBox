@@ -265,3 +265,15 @@ h1, h2, h3, strong { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-seri
   .item-card-bottom { align-items: flex-start; flex-direction: column; }
   .item-card .button { width: 100%; }
 }
+
+/* Proposal alignment: condition, request IDs, staff status filter, item details */
+.item-condition { color: var(--muted); font-size: .85rem; margin-top: .25rem; }
+.request-id { color: var(--muted); font-weight: 500; font-size: .85em; }
+.status-filter { display: flex; align-items: center; gap: .5rem; margin-bottom: 1rem; }
+.status-filter select { padding: .45rem .6rem; border: 1px solid #dce1ea; border-radius: 10px; background: #fff; font: inherit; }
+.item-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin: 1rem 0; }
+.item-facts dt { font-size: .8rem; color: var(--muted); }
+.item-facts dd { margin: 0; font-weight: 600; }
+.booking-list { list-style: none; padding: 0; margin: .5rem 0 1rem; display: grid; gap: .4rem; }
+.booking-list li { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem .75rem; border: 1px solid #e6e9f0; border-radius: 10px; }
+.booking-list small { color: var(--muted); }

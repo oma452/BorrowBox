@@ -13,7 +13,8 @@ and lab kits. Staff approve requests and track each loan.
 
 ## Features
 
-- Browse, search, and filter real inventory by category and current availability.
+- Browse, search, and filter real inventory by category and current availability;
+  each item shows its condition, and its details list upcoming booked dates.
 - Register and sign in as a student; student passwords are hashed with bcrypt.
 - Submit borrowing requests stored in SQLite and track their status.
 - Staff-only dashboard to review, approve, reject, pick up, and return loans.
@@ -21,27 +22,34 @@ and lab kits. Staff approve requests and track each loan.
 - Server-enforced role authorization, CSRF protection, HttpOnly/SameSite session cookies
   (Secure in production),
   parameterized SQL, and request validation.
-- Responsive vanilla HTML, CSS, and JavaScript frontend.
+- Responsive vanilla HTML, CSS, and JavaScript frontend, split into ES modules
+  under `public/js/`.
 
 ## User journeys
 
 ### J1 Browse
 
-Students can search for an item and filter by category and availability. The
-server reads active inventory and returns matching items from SQLite.
+Students can search for an item and filter by category and availability
+(`GET /api/items?available=true`). The server reads active inventory and returns
+matching items from SQLite, each with its condition (New, Good, Fair or Worn).
+`GET /api/items/:id` returns one item with its upcoming booked dates, without
+any student details.
 
 ### J2 Submit
 
-Students submit a borrowing request with pickup and return dates. The server
-checks that pickup is not in the past, that the return date is after pickup, and
-that the loan is no more than 3 days. It rejects dates that overlap an approved
+Students submit a borrowing request with pickup and return dates and a phone
+number or email address staff can use to reach them. The server checks that
+pickup is not in the past, that the return date is not before pickup (same-day
+loans are allowed), and that the loan is no more than 3 days. It rejects dates that overlap an approved
 or active booking, or another open request from the same student for the same
-item, and saves valid requests with **Pending** status.
+item, and saves valid requests with **Pending** status. The confirmation shows
+the request ID.
 Requests remain stored across server restarts.
 
 ### J3 Staff review
 
-Staff can view all requests and change statuses through the supported flow:
+Staff can view all requests, filter them by status (`GET /api/requests?status=pending`),
+and change statuses with `PATCH /api/requests/:id` through the supported flow:
 **Pending** → **Approved** → **Picked up** → **Returned**, or **Pending** →
 **Rejected**. The server rejects invalid transitions and overlapping approvals.
 Students can only retrieve their own requests and cannot change statuses.

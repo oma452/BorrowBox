@@ -17,13 +17,15 @@ const demoUsers = [
   }
 ];
 
+const ITEM_CONDITIONS = ['New', 'Good', 'Fair', 'Worn'];
+
 const demoItems = [
-  ['USB-C Charger', 'Electronics', 'A 65W USB-C charger for laptops and phones.', 'Library Service Desk'],
-  ['Scientific Calculator', 'Study tools', 'A scientific calculator for coursework and exams.', 'Library Service Desk'],
-  ['HDMI Adapter Kit', 'Electronics', 'USB-C to HDMI and DisplayPort adapters in a compact kit.', 'Media Lab'],
-  ['Arduino Lab Kit', 'Lab equipment', 'A starter kit with an Arduino board, cables, and components.', 'Engineering Lab'],
-  ['Noise-cancelling Headphones', 'Study tools', 'Over-ear headphones for quiet study sessions.', 'Student Hub'],
-  ['Portable Projector', 'Presentation', 'A compact projector with HDMI and USB-C connections.', 'Media Lab']
+  ['USB-C Charger', 'Electronics', 'A 65W USB-C charger for laptops and phones.', 'Library Service Desk', 'Good'],
+  ['Scientific Calculator', 'Study tools', 'A scientific calculator for coursework and exams.', 'Library Service Desk', 'Good'],
+  ['HDMI Adapter Kit', 'Electronics', 'USB-C to HDMI and DisplayPort adapters in a compact kit.', 'Media Lab', 'New'],
+  ['Arduino Lab Kit', 'Lab equipment', 'A starter kit with an Arduino board, cables, and components.', 'Engineering Lab', 'Fair'],
+  ['Noise-cancelling Headphones', 'Study tools', 'Over-ear headphones for quiet study sessions.', 'Student Hub', 'Good'],
+  ['Portable Projector', 'Presentation', 'A compact projector with HDMI and USB-C connections.', 'Media Lab', 'Good']
 ];
 
 function createDatabase(file = process.env.BORROWBOX_DB || './data/borrowbox.sqlite') {
@@ -81,6 +83,12 @@ function initializeDatabase(db, options = {}) {
     CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires);
   `);
 
+  // Columns added after the first release. Adding them this way also upgrades
+  // database files created by earlier versions.
+  addColumnIfMissing(db, 'items', 'item_condition',
+    `TEXT NOT NULL DEFAULT 'Good' CHECK (item_condition IN (${ITEM_CONDITIONS.map((value) => `'${value}'`).join(', ')}))`);
+  addColumnIfMissing(db, 'requests', 'contact', "TEXT NOT NULL DEFAULT ''");
+
   seedItems(db);
   // Demo accounts have published passwords, so they are only created when the
   // app is explicitly running in development (or when a caller opts in).
@@ -109,10 +117,17 @@ function initializeDatabase(db, options = {}) {
   }
 }
 
+function addColumnIfMissing(db, table, column, definition) {
+  const columns = db.prepare(`PRAGMA table_info(${table})`).all();
+  if (!columns.some(({ name }) => name === column)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  }
+}
+
 function seedItems(db) {
   const addItem = db.prepare(`
-    INSERT OR IGNORE INTO items (name, category, description, location)
-    VALUES (?, ?, ?, ?)
+    INSERT OR IGNORE INTO items (name, category, description, location, item_condition)
+    VALUES (?, ?, ?, ?, ?)
   `);
   for (const item of demoItems) addItem.run(...item);
 }
@@ -197,4 +212,4 @@ class SqliteSessionStore extends session.Store {
   }
 }
 
-module.exports = { createDatabase, initializeDatabase, SqliteSessionStore };
+module.exports = { ITEM_CONDITIONS, createDatabase, initializeDatabase, SqliteSessionStore };

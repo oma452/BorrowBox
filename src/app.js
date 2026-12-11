@@ -5,7 +5,7 @@ const express = require('express');
 const session = require('express-session');
 const helmet = require('helmet');
 const { rateLimit } = require('express-rate-limit');
-const { SqliteSessionStore, initializeDatabase } = require('./db');
+const { ITEM_CONDITIONS, SqliteSessionStore, initializeDatabase } = require('./db');
 const { todayString, validateBorrowDates } = require('./validation');
 
 const SESSION_COOKIE = 'borrowbox.sid';
@@ -15,6 +15,7 @@ const ACTIVE_BOOKING_STATUSES = ['approved', 'picked_up'];
 // Used when no account matches, so a failed login takes as long either way and
 // response timing does not reveal which emails are registered.
 const DUMMY_PASSWORD_HASH = bcrypt.hashSync(crypto.randomBytes(16).toString('hex'), 10);
+const CONDITION_ERROR = `Condition must be one of: ${ITEM_CONDITIONS.join(', ')}.`;
 const ITEM_REMOVED_NOTE = 'This item was removed from the catalog.';
 // An item is unavailable today if it is picked up, or approved for a loan that
 // covers today. Takes two parameters: today, today.
@@ -170,10 +171,11 @@ function createApp({
   app.get('/api/items', (req, res) => {
     const search = cleanText(req.query.q, 100) || '';
     const category = cleanText(req.query.category, 60) || '';
-    const availableOnly = req.query.availability === 'available';
+    // The proposal's filter is ?available=true; ?availability=available is kept for older links.
+    const availableOnly = req.query.available === 'true' || req.query.availability === 'available';
     const today = todayString();
     const rows = db.prepare(`
-      SELECT i.id, i.name, i.category, i.description, i.location, i.active,
+      SELECT i.id, i.name, i.category, i.description, i.location, i.item_condition AS condition, i.active,
         NOT EXISTS (${UNAVAILABLE_NOW_SQL}) AS available
       FROM items i
       WHERE i.active = 1
@@ -189,9 +191,32 @@ function createApp({
     });
   });
 
+  // Item details for J1: the item and its upcoming booked dates. Only dates are
+  // shown, never who booked them.
+  app.get('/api/items/:id', (req, res) => {
+    const itemId = positiveInteger(req.params.id);
+    if (!itemId) return sendError(res, 400, 'VALIDATION_ERROR', 'Invalid item ID.');
+    const today = todayString();
+    const item = db.prepare(`
+      SELECT i.id, i.name, i.category, i.description, i.location, i.item_condition AS condition, i.active,
+        NOT EXISTS (${UNAVAILABLE_NOW_SQL}) AS available
+      FROM items i WHERE i.id = ? AND i.active = 1
+    `).get(today, today, itemId);
+    if (!item) return sendError(res, 404, 'NOT_FOUND', 'Item not found.');
+    const bookings = db.prepare(`
+      SELECT pickup_date AS pickupDate, return_date AS returnDate, status FROM requests
+      WHERE item_id = ? AND status IN (?, ?) AND return_date >= ?
+      ORDER BY pickup_date
+    `).all(itemId, ...ACTIVE_BOOKING_STATUSES, today);
+    res.json({
+      item: { ...item, active: Boolean(item.active), available: Boolean(item.available) },
+      bookings: bookings.map((booking) => ({ ...booking }))
+    });
+  });
+
   app.get('/api/staff/items', requireRole(db, 'staff'), (req, res) => {
     const rows = db.prepare(`
-      SELECT i.id, i.name, i.category, i.description, i.location, i.active,
+      SELECT i.id, i.name, i.category, i.description, i.location, i.item_condition AS condition, i.active,
         NOT EXISTS (${UNAVAILABLE_NOW_SQL}) AS available
       FROM items i ORDER BY i.active DESC, i.category, i.name
     `).all(todayString(), todayString());
@@ -203,9 +228,9 @@ function createApp({
     if (item.error) return sendError(res, 400, 'VALIDATION_ERROR', item.error);
     try {
       const result = db.prepare(`
-        INSERT INTO items (name, category, description, location)
-        VALUES (?, ?, ?, ?)
-      `).run(item.name, item.category, item.description, item.location);
+        INSERT INTO items (name, category, description, location, item_condition)
+        VALUES (?, ?, ?, ?, ?)
+      `).run(item.name, item.category, item.description, item.location, item.condition);
       res.status(201).json({ item: getItem(db, Number(result.lastInsertRowid)) });
     } catch (error) {
       if (error.code === 'SQLITE_CONSTRAINT_UNIQUE') {
@@ -229,6 +254,8 @@ function createApp({
     if (Object.values(fields).some((value) => !value)) {
       return sendError(res, 400, 'VALIDATION_ERROR', 'Name, category, description, and location are required.');
     }
+    const condition = req.body?.condition === undefined ? existing.item_condition : req.body.condition;
+    if (!ITEM_CONDITIONS.includes(condition)) return sendError(res, 400, 'VALIDATION_ERROR', CONDITION_ERROR);
     let active = existing.active;
     if (req.body?.active !== undefined) {
       if (typeof req.body.active !== 'boolean') return sendError(res, 400, 'VALIDATION_ERROR', 'Active must be true or false.');
@@ -241,9 +268,9 @@ function createApp({
           if (error) return { error };
         }
         db.prepare(`
-          UPDATE items SET name = ?, category = ?, description = ?, location = ?, active = ?,
+          UPDATE items SET name = ?, category = ?, description = ?, location = ?, item_condition = ?, active = ?,
             updated_at = datetime('now') WHERE id = ?
-        `).run(fields.name, fields.category, fields.description, fields.location, active, itemId);
+        `).run(fields.name, fields.category, fields.description, fields.location, condition, active, itemId);
         return { item: getItem(db, itemId) };
       });
       if (result.error) return sendError(res, ...result.error);
@@ -275,17 +302,21 @@ function createApp({
 
   app.get('/api/requests', requireRole(db), (req, res) => {
     const isStaff = req.user.role === 'staff';
+    const status = req.query.status === undefined || req.query.status === '' ? '' : req.query.status;
+    if (status && !Object.hasOwn(ALLOWED_TRANSITIONS, status)) {
+      return sendError(res, 400, 'VALIDATION_ERROR', 'Choose a valid request status.');
+    }
     const rows = db.prepare(`
       SELECT r.id, r.student_id AS studentId, u.name AS studentName, u.email AS studentEmail,
         r.item_id AS itemId, i.name AS itemName, i.category, i.location,
-        r.pickup_date AS pickupDate, r.return_date AS returnDate, r.status, r.staff_note AS staffNote,
+        r.pickup_date AS pickupDate, r.return_date AS returnDate, r.contact, r.status, r.staff_note AS staffNote,
         r.created_at AS createdAt, r.updated_at AS updatedAt
       FROM requests r
       JOIN users u ON u.id = r.student_id
       JOIN items i ON i.id = r.item_id
-      WHERE (? = 1 OR r.student_id = ?)
+      WHERE (? = 1 OR r.student_id = ?) AND (? = '' OR r.status = ?)
       ORDER BY r.created_at DESC, r.id DESC
-    `).all(isStaff ? 1 : 0, req.user.id);
+    `).all(isStaff ? 1 : 0, req.user.id, status, status);
     res.json({ requests: rows });
   });
 
@@ -294,6 +325,10 @@ function createApp({
     if (!itemId) return sendError(res, 400, 'VALIDATION_ERROR', 'Choose a valid item.');
     const dateError = validateBorrowDates(req.body?.pickupDate, req.body?.returnDate);
     if (dateError) return sendError(res, 400, 'VALIDATION_ERROR', dateError);
+    const contact = cleanText(req.body?.contact, 100);
+    if (!contact || !isValidContact(contact)) {
+      return sendError(res, 400, 'VALIDATION_ERROR', 'Enter a phone number or email address so staff can reach you.');
+    }
     const { pickupDate, returnDate } = req.body;
     // Check and insert in one transaction so two requests sent at the same time
     // cannot both pass the checks.
@@ -307,16 +342,17 @@ function createApp({
         return { error: [409, 'DUPLICATE_REQUEST', 'You already have a request for this item on those dates.'] };
       }
       const inserted = db.prepare(`
-        INSERT INTO requests (student_id, item_id, pickup_date, return_date)
-        VALUES (?, ?, ?, ?)
-      `).run(req.user.id, itemId, pickupDate, returnDate);
+        INSERT INTO requests (student_id, item_id, pickup_date, return_date, contact)
+        VALUES (?, ?, ?, ?, ?)
+      `).run(req.user.id, itemId, pickupDate, returnDate, contact);
       return { request: getRequest(db, Number(inserted.lastInsertRowid)) };
     });
     if (result.error) return sendError(res, ...result.error);
     res.status(201).json({ request: result.request });
   });
 
-  app.patch('/api/requests/:id/status', requireRole(db, 'staff'), (req, res) => {
+  // J3: PATCH /api/requests/:id with { status, staffNote? }.
+  app.patch('/api/requests/:id', requireRole(db, 'staff'), (req, res) => {
     const requestId = positiveInteger(req.params.id);
     const newStatus = req.body?.status;
     if (!requestId || !Object.hasOwn(ALLOWED_TRANSITIONS, newStatus)) {
@@ -446,7 +482,7 @@ function publicUser(user) {
 
 function getItem(db, id) {
   const item = db.prepare(`
-    SELECT id, name, category, description, location, active FROM items WHERE id = ?
+    SELECT id, name, category, description, location, item_condition AS condition, active FROM items WHERE id = ?
   `).get(id);
   return item ? { ...item, active: Boolean(item.active) } : null;
 }
@@ -455,7 +491,7 @@ function getRequest(db, id) {
   return db.prepare(`
     SELECT r.id, r.student_id AS studentId, u.name AS studentName, u.email AS studentEmail,
       r.item_id AS itemId, i.name AS itemName, i.category, i.location,
-      r.pickup_date AS pickupDate, r.return_date AS returnDate, r.status, r.staff_note AS staffNote,
+      r.pickup_date AS pickupDate, r.return_date AS returnDate, r.contact, r.status, r.staff_note AS staffNote,
       r.created_at AS createdAt, r.updated_at AS updatedAt
     FROM requests r JOIN users u ON u.id = r.student_id JOIN items i ON i.id = r.item_id
     WHERE r.id = ?
@@ -472,6 +508,8 @@ function validateItem(body) {
   if (Object.values(item).some((value) => !value)) {
     return { error: 'Name, category, description, and location are required.' };
   }
+  item.condition = body?.condition === undefined ? 'Good' : body.condition;
+  if (!ITEM_CONDITIONS.includes(item.condition)) return { error: CONDITION_ERROR };
   return item;
 }
 
@@ -483,6 +521,10 @@ function cleanText(value, maxLength) {
 
 function normalizeEmail(value) {
   return typeof value === 'string' ? value.trim().toLowerCase() : '';
+}
+
+function isValidContact(value) {
+  return isValidEmail(value.toLowerCase()) || /^\+?[0-9][0-9 ()-]{6,19}$/.test(value);
 }
 
 function isValidEmail(email) {

@@ -18,7 +18,8 @@ function validateBorrowDates(pickupDate, returnDate, today = todayString()) {
   const returned = parseDate(returnDate);
   if (!pickup || !returned) return 'Enter valid pickup and return dates.';
   if (pickupDate < today) return 'Pickup date cannot be in the past.';
-  if (returned <= pickup) return 'Return date must be after the pickup date.';
+  // The proposal allows a same-day loan: the return date must not be before pickup.
+  if (returned < pickup) return 'Return date cannot be before the pickup date.';
   if ((returned - pickup) / DAY_MS > MAX_LOAN_DAYS) return `Borrowing periods can be no longer than ${MAX_LOAN_DAYS} days.`;
   return null;
 }
