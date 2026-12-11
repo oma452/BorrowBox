@@ -6,12 +6,24 @@ const session = require('express-session');
 const helmet = require('helmet');
 const { rateLimit } = require('express-rate-limit');
 const { SqliteSessionStore, initializeDatabase } = require('./db');
-const { validateBorrowDates } = require('./validation');
+const { todayString, validateBorrowDates } = require('./validation');
 
 const SESSION_COOKIE = 'borrowbox.sid';
 const SESSION_MAX_AGE = 1000 * 60 * 60 * 8;
 const DEVELOPMENT_SESSION_SECRET = 'borrowbox-local-development-secret-change-this';
 const ACTIVE_BOOKING_STATUSES = ['approved', 'picked_up'];
+// Used when no account matches, so a failed login takes as long either way and
+// response timing does not reveal which emails are registered.
+const DUMMY_PASSWORD_HASH = bcrypt.hashSync(crypto.randomBytes(16).toString('hex'), 10);
+const ITEM_REMOVED_NOTE = 'This item was removed from the catalog.';
+// An item is unavailable today if it is picked up, or approved for a loan that
+// covers today. Takes two parameters: today, today.
+const UNAVAILABLE_NOW_SQL = `
+  SELECT 1 FROM requests r
+  WHERE r.item_id = i.id
+    AND (r.status = 'picked_up'
+      OR (r.status = 'approved' AND r.pickup_date <= ? AND r.return_date >= ?))
+`;
 const ALLOWED_TRANSITIONS = {
   pending: ['approved', 'rejected'],
   approved: ['picked_up'],
@@ -26,11 +38,15 @@ function createApp({
   bootstrapStaffEmail = process.env.BOOTSTRAP_STAFF_EMAIL,
   bootstrapStaffPassword = process.env.BOOTSTRAP_STAFF_PASSWORD,
   bootstrapStaffName = process.env.BOOTSTRAP_STAFF_NAME,
-  seedDemoUsers = process.env.NODE_ENV !== 'production'
+  seedDemoUsers = process.env.NODE_ENV === 'development',
+  trustProxy = process.env.TRUST_PROXY
 } = {}) {
   if (!db) throw new Error('A SQLite database connection is required.');
-  if ((!sessionSecret || sessionSecret === DEVELOPMENT_SESSION_SECRET) && process.env.NODE_ENV === 'production') {
-    throw new Error('BORROWBOX_SESSION_SECRET must be set in production.');
+  // The built-in secret is public, so it is only allowed when the app is
+  // explicitly running in development or test mode.
+  const allowDevelopmentSecret = ['development', 'test'].includes(process.env.NODE_ENV);
+  if ((!sessionSecret || sessionSecret === DEVELOPMENT_SESSION_SECRET) && !allowDevelopmentSecret) {
+    throw new Error('BORROWBOX_SESSION_SECRET must be set unless NODE_ENV is development or test.');
   }
   initializeDatabase(db, { bootstrapStaffEmail, bootstrapStaffPassword, bootstrapStaffName, seedDemoUsers });
 
@@ -39,6 +55,10 @@ function createApp({
   const secret = sessionSecret || DEVELOPMENT_SESSION_SECRET;
 
   app.disable('x-powered-by');
+  // Behind an HTTPS reverse proxy, Express must trust it so that secure cookies
+  // are sent and rate limiting sees each client's own IP address.
+  const proxySetting = parseTrustProxy(trustProxy);
+  if (proxySetting !== undefined) app.set('trust proxy', proxySetting);
   app.use(helmet());
   app.use(express.json({ limit: '20kb' }));
   app.use(session({
@@ -125,7 +145,8 @@ function createApp({
       return sendError(res, 400, 'VALIDATION_ERROR', 'Enter your email and password.');
     }
     const account = db.prepare('SELECT * FROM users WHERE email = ? COLLATE NOCASE').get(email);
-    if (!account || !(await bcrypt.compare(password, account.password_hash))) {
+    const passwordMatches = await bcrypt.compare(password, account ? account.password_hash : DUMMY_PASSWORD_HASH);
+    if (!account || !passwordMatches) {
       return sendError(res, 401, 'INVALID_CREDENTIALS', 'Email or password is incorrect.');
     }
     await regenerateSession(req);
@@ -150,22 +171,18 @@ function createApp({
     const search = cleanText(req.query.q, 100) || '';
     const category = cleanText(req.query.category, 60) || '';
     const availableOnly = req.query.availability === 'available';
+    const today = todayString();
     const rows = db.prepare(`
       SELECT i.id, i.name, i.category, i.description, i.location, i.active,
-        NOT EXISTS (
-          SELECT 1 FROM requests r
-          WHERE r.item_id = i.id AND r.status = 'picked_up'
-        ) AS available
+        NOT EXISTS (${UNAVAILABLE_NOW_SQL}) AS available
       FROM items i
       WHERE i.active = 1
         AND (? = '' OR i.name LIKE ? ESCAPE '\\' OR i.description LIKE ? ESCAPE '\\' OR i.category LIKE ? ESCAPE '\\')
         AND (? = '' OR i.category = ?)
-        AND (? = 0 OR NOT EXISTS (
-          SELECT 1 FROM requests r
-          WHERE r.item_id = i.id AND r.status = 'picked_up'
-        ))
+        AND (? = 0 OR NOT EXISTS (${UNAVAILABLE_NOW_SQL}))
       ORDER BY i.category, i.name
-    `).all(search, likePattern(search), likePattern(search), likePattern(search), category, category, availableOnly ? 1 : 0);
+    `).all(today, today, search, likePattern(search), likePattern(search), likePattern(search), category, category,
+      availableOnly ? 1 : 0, today, today);
     res.json({
       items: rows.map((row) => ({ ...row, active: Boolean(row.active), available: Boolean(row.available) })),
       categories: db.prepare('SELECT DISTINCT category FROM items WHERE active = 1 ORDER BY category').all().map(({ category: value }) => value)
@@ -175,11 +192,9 @@ function createApp({
   app.get('/api/staff/items', requireRole(db, 'staff'), (req, res) => {
     const rows = db.prepare(`
       SELECT i.id, i.name, i.category, i.description, i.location, i.active,
-        NOT EXISTS (
-          SELECT 1 FROM requests r WHERE r.item_id = i.id AND r.status = 'picked_up'
-        ) AS available
+        NOT EXISTS (${UNAVAILABLE_NOW_SQL}) AS available
       FROM items i ORDER BY i.active DESC, i.category, i.name
-    `).all();
+    `).all(todayString(), todayString());
     res.json({ items: rows.map((row) => ({ ...row, active: Boolean(row.active), available: Boolean(row.available) })) });
   });
 
@@ -220,11 +235,19 @@ function createApp({
       active = Number(req.body.active);
     }
     try {
-      db.prepare(`
-        UPDATE items SET name = ?, category = ?, description = ?, location = ?, active = ?,
-          updated_at = datetime('now') WHERE id = ?
-      `).run(fields.name, fields.category, fields.description, fields.location, active, itemId);
-      res.json({ item: getItem(db, itemId) });
+      const result = runTransaction(db, () => {
+        if (existing.active && !active) {
+          const error = closeRequestsForDeactivatedItem(db, itemId);
+          if (error) return { error };
+        }
+        db.prepare(`
+          UPDATE items SET name = ?, category = ?, description = ?, location = ?, active = ?,
+            updated_at = datetime('now') WHERE id = ?
+        `).run(fields.name, fields.category, fields.description, fields.location, active, itemId);
+        return { item: getItem(db, itemId) };
+      });
+      if (result.error) return sendError(res, ...result.error);
+      res.json({ item: result.item });
     } catch (error) {
       if (error.code === 'SQLITE_CONSTRAINT_UNIQUE') {
         return sendError(res, 409, 'ITEM_EXISTS', 'An item with that name already exists.');
@@ -236,10 +259,17 @@ function createApp({
   app.delete('/api/items/:id', requireRole(db, 'staff'), (req, res) => {
     const itemId = positiveInteger(req.params.id);
     if (!itemId) return sendError(res, 400, 'VALIDATION_ERROR', 'Invalid item ID.');
-    const result = db.prepare(`
-      UPDATE items SET active = 0, updated_at = datetime('now') WHERE id = ?
-    `).run(itemId);
-    if (!result.changes) return sendError(res, 404, 'NOT_FOUND', 'Item not found.');
+    const result = runTransaction(db, () => {
+      const existing = db.prepare('SELECT id, active FROM items WHERE id = ?').get(itemId);
+      if (!existing) return { error: [404, 'NOT_FOUND', 'Item not found.'] };
+      if (existing.active) {
+        const error = closeRequestsForDeactivatedItem(db, itemId);
+        if (error) return { error };
+        db.prepare(`UPDATE items SET active = 0, updated_at = datetime('now') WHERE id = ?`).run(itemId);
+      }
+      return {};
+    });
+    if (result.error) return sendError(res, ...result.error);
     res.status(204).end();
   });
 
@@ -264,17 +294,26 @@ function createApp({
     if (!itemId) return sendError(res, 400, 'VALIDATION_ERROR', 'Choose a valid item.');
     const dateError = validateBorrowDates(req.body?.pickupDate, req.body?.returnDate);
     if (dateError) return sendError(res, 400, 'VALIDATION_ERROR', dateError);
-    const item = db.prepare('SELECT id FROM items WHERE id = ? AND active = 1').get(itemId);
-    if (!item) return sendError(res, 404, 'ITEM_UNAVAILABLE', 'This item is no longer available to request.');
-    if (hasBookingConflict(db, itemId, req.body.pickupDate, req.body.returnDate)) {
-      return sendError(res, 409, 'BOOKING_CONFLICT', 'This item is already booked for part of those dates.');
-    }
-
-    const result = db.prepare(`
-      INSERT INTO requests (student_id, item_id, pickup_date, return_date)
-      VALUES (?, ?, ?, ?)
-    `).run(req.user.id, itemId, req.body.pickupDate, req.body.returnDate);
-    res.status(201).json({ request: getRequest(db, Number(result.lastInsertRowid)) });
+    const { pickupDate, returnDate } = req.body;
+    // Check and insert in one transaction so two requests sent at the same time
+    // cannot both pass the checks.
+    const result = runTransaction(db, () => {
+      const item = db.prepare('SELECT id FROM items WHERE id = ? AND active = 1').get(itemId);
+      if (!item) return { error: [404, 'ITEM_UNAVAILABLE', 'This item is no longer available to request.'] };
+      if (hasBookingConflict(db, itemId, pickupDate, returnDate)) {
+        return { error: [409, 'BOOKING_CONFLICT', 'This item is already booked for part of those dates.'] };
+      }
+      if (hasOwnOverlappingRequest(db, req.user.id, itemId, pickupDate, returnDate)) {
+        return { error: [409, 'DUPLICATE_REQUEST', 'You already have a request for this item on those dates.'] };
+      }
+      const inserted = db.prepare(`
+        INSERT INTO requests (student_id, item_id, pickup_date, return_date)
+        VALUES (?, ?, ?, ?)
+      `).run(req.user.id, itemId, pickupDate, returnDate);
+      return { request: getRequest(db, Number(inserted.lastInsertRowid)) };
+    });
+    if (result.error) return sendError(res, ...result.error);
+    res.status(201).json({ request: result.request });
   });
 
   app.patch('/api/requests/:id/status', requireRole(db, 'staff'), (req, res) => {
@@ -346,6 +385,42 @@ function hasBookingConflict(db, itemId, pickupDate, returnDate, excludeId = 0) {
     LIMIT 1
   `).get(itemId, ...ACTIVE_BOOKING_STATUSES, excludeId, returnDate, pickupDate);
   return Boolean(booking);
+}
+
+function hasOwnOverlappingRequest(db, studentId, itemId, pickupDate, returnDate) {
+  const existing = db.prepare(`
+    SELECT id FROM requests
+    WHERE student_id = ? AND item_id = ? AND status IN ('pending', 'approved', 'picked_up')
+      AND pickup_date <= ? AND return_date >= ?
+    LIMIT 1
+  `).get(studentId, itemId, returnDate, pickupDate);
+  return Boolean(existing);
+}
+
+// Before an item leaves the catalog: refuse while a loan is approved or in
+// progress, and reject any pending requests so they do not stay open forever.
+// Must run inside a transaction. Returns an error tuple, or null.
+function closeRequestsForDeactivatedItem(db, itemId) {
+  const activeLoan = db.prepare(`
+    SELECT id FROM requests WHERE item_id = ? AND status IN (?, ?) LIMIT 1
+  `).get(itemId, ...ACTIVE_BOOKING_STATUSES);
+  if (activeLoan) {
+    return [409, 'ITEM_HAS_ACTIVE_LOANS', 'This item has approved or active loans. Complete them before removing the item.'];
+  }
+  db.prepare(`
+    UPDATE requests
+    SET status = 'rejected', staff_note = ?, updated_at = datetime('now')
+    WHERE item_id = ? AND status = 'pending'
+  `).run(ITEM_REMOVED_NOTE, itemId);
+  return null;
+}
+
+function parseTrustProxy(value) {
+  if (value === undefined || value === null || value === '' || value === false) return undefined;
+  if (value === true || value === 'true') return true;
+  if (typeof value === 'number') return value;
+  if (/^\d+$/.test(value)) return Number(value);
+  return value;
 }
 
 function runTransaction(db, callback) {

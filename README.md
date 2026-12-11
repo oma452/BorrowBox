@@ -33,8 +33,10 @@ server reads active inventory and returns matching items from SQLite.
 ### J2 Submit
 
 Students submit a borrowing request with pickup and return dates. The server
-validates both dates, enforces the three-day maximum, checks for conflicts with
-approved or active bookings, and saves valid requests with **Pending** status.
+checks that pickup is not in the past, that the return date is after pickup, and
+that the loan is no more than 3 days. It rejects dates that overlap an approved
+or active booking, or another open request from the same student for the same
+item, and saves valid requests with **Pending** status.
 Requests remain stored across server restarts.
 
 ### J3 Staff review
@@ -58,9 +60,11 @@ npm start
 ```
 
 Open [http://localhost:3000](http://localhost:3000). The app creates
-`data/borrowbox.sqlite` on first run and seeds a starter catalog plus local
-demo accounts. The default local session secret is for development only; set
-a unique `BORROWBOX_SESSION_SECRET` before deploying.
+`data/borrowbox.sqlite` on first run and seeds a starter catalog. Because
+`.env.example` sets `NODE_ENV=development`, it also creates the demo accounts
+below and allows the built-in development session secret. In any other
+environment (including when `NODE_ENV` is not set) the demo accounts are not
+created and the app refuses to start without `BORROWBOX_SESSION_SECRET`.
 
 ### Demo accounts
 
@@ -69,8 +73,9 @@ a unique `BORROWBOX_SESSION_SECRET` before deploying.
 | Student | `student@borrowbox.edu` | `BorrowBoxStudent!26` |
 | Staff | `staff@borrowbox.edu` | `BorrowBoxStaff!26` |
 
-These demo users are created only outside production. In production, set
-`NODE_ENV=production` and configure `BOOTSTRAP_STAFF_EMAIL` and
+These demo users are created only when `NODE_ENV=development`. Their
+passwords are public, so never run a shared or deployed copy in development
+mode. For a real deployment, set `NODE_ENV=production` and configure `BOOTSTRAP_STAFF_EMAIL` and
 `BOOTSTRAP_STAFF_PASSWORD` (optionally `BOOTSTRAP_STAFF_NAME`) to provision an
 initial staff account. Student registration remains available.
 
@@ -82,15 +87,18 @@ Copy `.env.example` to `.env` for local configuration:
 |---|---|---|
 | `PORT` | HTTP port | `3000` |
 | `BORROWBOX_DB` | SQLite database file | `./data/borrowbox.sqlite` |
-| `BORROWBOX_SESSION_SECRET` | Session signing secret | Local development value |
-| `NODE_ENV` | Runtime environment | `development` |
+| `BORROWBOX_SESSION_SECRET` | Session signing secret | Required unless `NODE_ENV` is `development` or `test` |
+| `NODE_ENV` | Runtime environment | unset (`development` in `.env.example`) |
+| `TRUST_PROXY` | Express `trust proxy` setting, e.g. `1` behind one HTTPS proxy | unset |
 | `BOOTSTRAP_STAFF_EMAIL` | Optional initial staff email | unset |
 | `BOOTSTRAP_STAFF_PASSWORD` | Optional initial staff password | unset |
 | `BOOTSTRAP_STAFF_NAME` | Optional initial staff display name | `BorrowBox Administrator` |
 
 For production, use a unique secret (for example, generate one with
 `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`),
-set `NODE_ENV=production`, and serve the app over HTTPS.
+set `NODE_ENV=production`, and serve the app over HTTPS. If HTTPS is handled
+by a reverse proxy, set `TRUST_PROXY=1` so the secure session cookie is sent and
+rate limiting applies per client.
 
 ## Tests
 

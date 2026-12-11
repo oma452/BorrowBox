@@ -82,7 +82,9 @@ function initializeDatabase(db, options = {}) {
   `);
 
   seedItems(db);
-  if (options.seedDemoUsers ?? process.env.NODE_ENV !== 'production') {
+  // Demo accounts have published passwords, so they are only created when the
+  // app is explicitly running in development (or when a caller opts in).
+  if (options.seedDemoUsers ?? process.env.NODE_ENV === 'development') {
     for (const user of demoUsers) {
       insertUserIfMissing(db, user);
     }
@@ -126,10 +128,14 @@ function insertUserIfMissing(db, { name, email, password, role }) {
   }
 }
 
+const SESSION_PRUNE_INTERVAL_MS = 15 * 60 * 1000;
+
 class SqliteSessionStore extends session.Store {
   constructor(db) {
     super();
     this.db = db;
+    this.lastPrunedAt = 0;
+    this.pruneSessions = db.prepare('DELETE FROM sessions WHERE expires <= ?');
     this.getSession = db.prepare('SELECT sess, expires FROM sessions WHERE sid = ?');
     this.setSession = db.prepare(`
       INSERT INTO sessions (sid, sess, expires) VALUES (?, ?, ?)
@@ -153,8 +159,16 @@ class SqliteSessionStore extends session.Store {
     }
   }
 
+  // Removes expired sessions. Called lazily from set() so the table cannot grow
+  // without bound, without needing a background timer.
+  pruneExpired(now = Date.now()) {
+    this.lastPrunedAt = now;
+    return Number(this.pruneSessions.run(now).changes);
+  }
+
   set(sid, sess, callback = () => {}) {
     try {
+      if (Date.now() - this.lastPrunedAt >= SESSION_PRUNE_INTERVAL_MS) this.pruneExpired();
       const expires = sess.cookie?.expires ? new Date(sess.cookie.expires).getTime() : Date.now() + 86400000;
       this.setSession.run(sid, JSON.stringify(sess), expires);
       callback(null);
