@@ -86,7 +86,7 @@ test('J2: students create validated, persistent pending requests and only see th
 
   const reversed = await submitRequest(student, token, itemId, day(12), day(11));
   assert.equal(reversed.status, 400);
-  assert.match(reversed.body.error.message, /before pickup/);
+  assert.match(reversed.body.error.message, /after the pickup date/);
 
   const created = await submitRequest(student, token, itemId, day(10), day(11)).expect(201);
   assert.equal(created.body.request.status, 'pending');
