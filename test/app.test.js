@@ -6,6 +6,15 @@ const { afterEach, beforeEach, test } = require('node:test');
 const { DatabaseSync } = require('node:sqlite');
 const request = require('supertest');
 const { createApp } = require('../src/app');
+const { SqliteSessionStore } = require('../src/db');
+const { todayString } = require('../src/validation');
+
+// Dates relative to today, so the tests do not expire.
+function day(offset) {
+  const date = new Date(`${todayString()}T12:00:00.000Z`);
+  date.setUTCDate(date.getUTCDate() + offset);
+  return date.toISOString().slice(0, 10);
+}
 
 let db;
 let app;
@@ -71,18 +80,18 @@ test('J2: students create validated, persistent pending requests and only see th
   let token = account.csrfToken;
   const itemId = (await request(app).get('/api/items').expect(200)).body.items[0].id;
 
-  const tooLong = await submitRequest(student, token, itemId, '2027-01-01', '2027-01-05');
+  const tooLong = await submitRequest(student, token, itemId, day(10), day(14));
   assert.equal(tooLong.status, 400);
   assert.match(tooLong.body.error.message, /3 days/);
 
-  const reversed = await submitRequest(student, token, itemId, '2027-01-03', '2027-01-02');
+  const reversed = await submitRequest(student, token, itemId, day(12), day(11));
   assert.equal(reversed.status, 400);
   assert.match(reversed.body.error.message, /before pickup/);
 
-  const created = await submitRequest(student, token, itemId, '2027-01-01', '2027-01-01').expect(201);
+  const created = await submitRequest(student, token, itemId, day(10), day(11)).expect(201);
   assert.equal(created.body.request.status, 'pending');
   assert.equal(created.body.request.studentId, account.user.id);
-  assert.equal(created.body.request.pickupDate, '2027-01-01');
+  assert.equal(created.body.request.pickupDate, day(10));
 
   const otherStudent = request.agent(app);
   await register(otherStudent, 'Morgan Student', 'morgan@example.edu');
@@ -108,7 +117,7 @@ test('submitted requests survive a database restart', async () => {
     const account = await register(student, 'Riley Student', 'riley@example.edu');
     const response = await student.post('/api/requests')
       .set('X-CSRF-Token', account.csrfToken)
-      .send({ itemId: 1, pickupDate: '2027-01-01', returnDate: '2027-01-02' })
+      .send({ itemId: 1, pickupDate: day(10), returnDate: day(11) })
       .expect(201);
     persistentDb.close();
 
@@ -117,7 +126,7 @@ test('submitted requests survive a database restart', async () => {
       const saved = reopened.prepare('SELECT status, pickup_date FROM requests WHERE id = ?')
         .get(response.body.request.id);
       assert.equal(saved.status, 'pending');
-      assert.equal(saved.pickup_date, '2027-01-01');
+      assert.equal(saved.pickup_date, day(10));
     } finally {
       reopened.close();
     }
@@ -131,7 +140,7 @@ test('J3: staff approve, reject, pick up, and return requests; students cannot c
   const student = request.agent(app);
   const account = await register(student, 'Jamie Student', 'jamie@example.edu');
   const itemId = (await request(app).get('/api/items').expect(200)).body.items[0].id;
-  const created = await submitRequest(student, account.csrfToken, itemId, '2027-02-01', '2027-02-03').expect(201);
+  const created = await submitRequest(student, account.csrfToken, itemId, day(20), day(22)).expect(201);
   const requestId = created.body.request.id;
 
   const studentChange = await student.patch(`/api/requests/${requestId}/status`)
@@ -154,7 +163,7 @@ test('J3: staff approve, reject, pick up, and return requests; students cannot c
   assert.equal(returned.body.request.status, 'returned');
   assert.equal(returned.body.request.staffNote, 'Returned in good condition.');
 
-  const toReject = await submitRequest(student, account.csrfToken, itemId, '2027-02-04', '2027-02-04').expect(201);
+  const toReject = await submitRequest(student, account.csrfToken, itemId, day(23), day(24)).expect(201);
   const rejected = await staff.patch(`/api/requests/${toReject.body.request.id}/status`)
     .set('X-CSRF-Token', csrfToken).send({ status: 'rejected' }).expect(200);
   assert.equal(rejected.body.request.status, 'rejected');
@@ -179,8 +188,8 @@ test('approved and active bookings cannot overlap; pending requests are rechecke
   const secondAccount = await register(secondStudent, 'Sam Student', 'sam@example.edu');
   const itemId = (await request(app).get('/api/items').expect(200)).body.items[0].id;
 
-  const first = await submitRequest(firstStudent, firstAccount.csrfToken, itemId, '2027-03-01', '2027-03-02').expect(201);
-  const second = await submitRequest(secondStudent, secondAccount.csrfToken, itemId, '2027-03-02', '2027-03-04').expect(201);
+  const first = await submitRequest(firstStudent, firstAccount.csrfToken, itemId, day(30), day(31)).expect(201);
+  const second = await submitRequest(secondStudent, secondAccount.csrfToken, itemId, day(31), day(33)).expect(201);
   const staff = request.agent(app);
   const { csrfToken } = await login(staff, 'staff@borrowbox.edu', 'BorrowBoxStaff!26');
 
@@ -191,7 +200,7 @@ test('approved and active bookings cannot overlap; pending requests are rechecke
   assert.equal(conflict.status, 409);
   assert.equal(conflict.body.error.code, 'BOOKING_CONFLICT');
 
-  const newConflict = await submitRequest(secondStudent, secondAccount.csrfToken, itemId, '2027-03-02', '2027-03-03');
+  const newConflict = await submitRequest(secondStudent, secondAccount.csrfToken, itemId, day(31), day(32));
   assert.equal(newConflict.status, 409);
 });
 
@@ -211,7 +220,7 @@ test('staff can add inventory; unauthenticated writes and requests without CSRF 
   const guestToken = await csrf(guest);
   const unauthenticated = await guest.post('/api/requests')
     .set('X-CSRF-Token', guestToken)
-    .send({ itemId: 1, pickupDate: '2027-01-01', returnDate: '2027-01-01' });
+    .send({ itemId: 1, pickupDate: day(10), returnDate: day(11) });
   assert.equal(unauthenticated.status, 401);
 
   const missingCsrf = await request(app).post('/api/items')
@@ -246,5 +255,125 @@ test('production requires a custom session secret and provisions only the config
     productionDb.close();
     if (previousEnvironment === undefined) delete process.env.NODE_ENV;
     else process.env.NODE_ENV = previousEnvironment;
+  }
+});
+
+test('past pickup dates and same-day returns are rejected', async () => {
+  const student = request.agent(app);
+  const account = await register(student, 'Pat Student', 'pat@example.edu');
+  const itemId = (await request(app).get('/api/items').expect(200)).body.items[0].id;
+
+  const past = await submitRequest(student, account.csrfToken, itemId, day(-1), day(1));
+  assert.equal(past.status, 400);
+  assert.match(past.body.error.message, /past/);
+
+  const sameDay = await submitRequest(student, account.csrfToken, itemId, day(2), day(2));
+  assert.equal(sameDay.status, 400);
+  assert.match(sameDay.body.error.message, /after the pickup date/);
+
+  await submitRequest(student, account.csrfToken, itemId, day(0), day(3)).expect(201);
+});
+
+test('a student cannot send the same overlapping request twice, but other students can', async () => {
+  const student = request.agent(app);
+  const account = await register(student, 'Drew Student', 'drew@example.edu');
+  const other = request.agent(app);
+  const otherAccount = await register(other, 'Quinn Student', 'quinn@example.edu');
+  const itemId = (await request(app).get('/api/items').expect(200)).body.items[0].id;
+
+  await submitRequest(student, account.csrfToken, itemId, day(5), day(7)).expect(201);
+  const duplicate = await submitRequest(student, account.csrfToken, itemId, day(6), day(8));
+  assert.equal(duplicate.status, 409);
+  assert.equal(duplicate.body.error.code, 'DUPLICATE_REQUEST');
+
+  await submitRequest(other, otherAccount.csrfToken, itemId, day(6), day(8)).expect(201);
+  await submitRequest(student, account.csrfToken, itemId, day(9), day(10)).expect(201);
+});
+
+test('availability counts approved loans for today, and on-loan items can be requested for later dates', async () => {
+  const student = request.agent(app);
+  const account = await register(student, 'Robin Student', 'robin@example.edu');
+  const later = request.agent(app);
+  const laterAccount = await register(later, 'Sky Student', 'sky@example.edu');
+  const staff = request.agent(app);
+  const { csrfToken } = await login(staff, 'staff@borrowbox.edu', 'BorrowBoxStaff!26');
+  const itemId = (await request(app).get('/api/items').expect(200)).body.items[0].id;
+  const isAvailable = async () => (await request(app).get('/api/items').expect(200)).body.items
+    .find((item) => item.id === itemId).available;
+
+  const future = await submitRequest(student, account.csrfToken, itemId, day(10), day(11)).expect(201);
+  await staff.patch(`/api/requests/${future.body.request.id}/status`)
+    .set('X-CSRF-Token', csrfToken).send({ status: 'approved' }).expect(200);
+  assert.equal(await isAvailable(), true);
+
+  const current = await submitRequest(student, account.csrfToken, itemId, day(0), day(1)).expect(201);
+  await staff.patch(`/api/requests/${current.body.request.id}/status`)
+    .set('X-CSRF-Token', csrfToken).send({ status: 'approved' }).expect(200);
+  assert.equal(await isAvailable(), false);
+  const availableOnly = await request(app).get('/api/items?availability=available').expect(200);
+  assert.ok(!availableOnly.body.items.some((item) => item.id === itemId));
+
+  await submitRequest(later, laterAccount.csrfToken, itemId, day(4), day(6)).expect(201);
+});
+
+test('removing an item rejects its pending requests and is refused while a loan is approved', async () => {
+  const student = request.agent(app);
+  const account = await register(student, 'Lee Student', 'lee@example.edu');
+  const staff = request.agent(app);
+  const { csrfToken } = await login(staff, 'staff@borrowbox.edu', 'BorrowBoxStaff!26');
+  const items = (await request(app).get('/api/items').expect(200)).body.items;
+  const [busyItem, quietItem] = [items[0].id, items[1].id];
+
+  const approved = await submitRequest(student, account.csrfToken, busyItem, day(3), day(4)).expect(201);
+  await staff.patch(`/api/requests/${approved.body.request.id}/status`)
+    .set('X-CSRF-Token', csrfToken).send({ status: 'approved' }).expect(200);
+  const refused = await staff.delete(`/api/items/${busyItem}`).set('X-CSRF-Token', csrfToken);
+  assert.equal(refused.status, 409);
+  assert.equal(refused.body.error.code, 'ITEM_HAS_ACTIVE_LOANS');
+  const refusedPatch = await staff.patch(`/api/items/${busyItem}`).set('X-CSRF-Token', csrfToken).send({ active: false });
+  assert.equal(refusedPatch.status, 409);
+
+  const pending = await submitRequest(student, account.csrfToken, quietItem, day(3), day(4)).expect(201);
+  await staff.delete(`/api/items/${quietItem}`).set('X-CSRF-Token', csrfToken).expect(204);
+  const list = await student.get('/api/requests').expect(200);
+  const closed = list.body.requests.find((item) => item.id === pending.body.request.id);
+  assert.equal(closed.status, 'rejected');
+  assert.match(closed.staffNote, /removed from the catalog/);
+});
+
+test('demo accounts and the built-in session secret are only used in development', () => {
+  const previousEnvironment = process.env.NODE_ENV;
+  delete process.env.NODE_ENV;
+  const unsetDb = new DatabaseSync(':memory:');
+  const developmentDb = new DatabaseSync(':memory:');
+  try {
+    assert.throws(() => createApp({ db: unsetDb }), /BORROWBOX_SESSION_SECRET/);
+    createApp({ db: unsetDb, sessionSecret: 'a-real-secret-for-an-unset-environment' });
+    assert.equal(unsetDb.prepare('SELECT COUNT(*) AS count FROM users').get().count, 0);
+
+    process.env.NODE_ENV = 'development';
+    createApp({ db: developmentDb });
+    assert.ok(developmentDb.prepare("SELECT id FROM users WHERE email = 'staff@borrowbox.edu'").get());
+  } finally {
+    unsetDb.close();
+    developmentDb.close();
+    if (previousEnvironment === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousEnvironment;
+  }
+});
+
+test('expired sessions are pruned and TRUST_PROXY is applied', () => {
+  db.prepare('INSERT INTO sessions (sid, sess, expires) VALUES (?, ?, ?)').run('old', '{}', Date.now() - 1000);
+  db.prepare('INSERT INTO sessions (sid, sess, expires) VALUES (?, ?, ?)').run('fresh', '{}', Date.now() + 60000);
+  const store = new SqliteSessionStore(db);
+  assert.equal(store.pruneExpired(), 1);
+  assert.deepEqual(db.prepare('SELECT sid FROM sessions').all().map(({ sid }) => sid), ['fresh']);
+
+  const proxiedDb = new DatabaseSync(':memory:');
+  try {
+    const proxied = createApp({ db: proxiedDb, sessionSecret: 'proxy-test-secret-value', trustProxy: '1' });
+    assert.equal(proxied.get('trust proxy'), 1);
+  } finally {
+    proxiedDb.close();
   }
 });

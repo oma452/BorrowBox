@@ -119,8 +119,8 @@ function renderCatalog() {
           <h3>${escapeHtml(item.name)}</h3>
           <div class="item-location">⌖ &nbsp;${escapeHtml(item.location)}</div>
           <div class="item-card-bottom"><span class="item-duration">Up to 3 days</span>
-            <button class="button ${isAvailable ? 'button-primary' : 'button-muted'}" data-action="borrow" data-item-id="${item.id}" ${isAvailable ? '' : 'disabled'}>
-              ${isAvailable ? 'Request item' : 'Unavailable'}
+            <button class="button ${isAvailable ? 'button-primary' : 'button-outline'}" data-action="borrow" data-item-id="${item.id}">
+              ${isAvailable ? 'Request item' : 'Request for later'}
             </button>
           </div>
         </div>
@@ -279,6 +279,7 @@ function openBorrowModal(item) {
   state.modalItem = item;
   const today = toLocalDate(new Date());
   const tomorrow = toLocalDate(new Date(Date.now() + 86400000));
+  const dayAfterTomorrow = toLocalDate(new Date(Date.now() + 2 * 86400000));
   showModal(`
     <div class="modal-mark">↗</div><h2 id="modal-title">Request an item</h2>
     <p class="modal-intro">Choose when you need it. Campus staff will review your request.</p>
@@ -287,11 +288,12 @@ function openBorrowModal(item) {
     </div></div>
     <form class="form-stack" id="borrow-form">
       <div class="form-field"><label for="pickup-date">Pickup date</label><input id="pickup-date" name="pickupDate" type="date" min="${today}" value="${tomorrow}" required></div>
-      <div class="form-field"><label for="return-date">Return date</label><input id="return-date" name="returnDate" type="date" min="${tomorrow}" value="${tomorrow}" required><small class="form-help">The return date can be the same day, but no more than 3 days after pickup.</small></div>
+      <div class="form-field"><label for="return-date">Return date</label><input id="return-date" name="returnDate" type="date" min="${dayAfterTomorrow}" value="${dayAfterTomorrow}" required><small class="form-help">Return it 1 to 3 days after pickup.</small></div>
       <div class="form-error" id="form-error" role="alert"></div>
       <button class="button button-primary" type="submit">Send borrowing request</button>
     </form>`);
   document.querySelector('#pickup-date').addEventListener('change', updateDateBounds);
+  updateDateBounds();
   document.querySelector('#pickup-date').focus();
 }
 
@@ -299,12 +301,14 @@ function updateDateBounds() {
   const pickup = document.querySelector('#pickup-date');
   const returned = document.querySelector('#return-date');
   if (!pickup || !returned) return;
-  const date = new Date(`${pickup.value}T00:00:00`);
-  const max = new Date(date.getTime() + 3 * 86400000);
-  returned.min = pickup.value;
-  returned.max = toLocalDate(max);
-  if (returned.value < pickup.value) returned.value = pickup.value;
-  if (returned.value > returned.max) returned.value = returned.max;
+  if (!pickup.value) return;
+  const date = new Date(`${pickup.value}T12:00:00`);
+  const min = toLocalDate(new Date(date.getTime() + 86400000));
+  const max = toLocalDate(new Date(date.getTime() + 3 * 86400000));
+  returned.min = min;
+  returned.max = max;
+  if (!returned.value || returned.value < min) returned.value = min;
+  if (returned.value > max) returned.value = max;
 }
 
 function openAddItemModal() {
