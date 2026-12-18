@@ -4,6 +4,9 @@ export const state = {
   csrfToken: null,
   items: [],
   categories: [],
+  // J1 search box and filter selections, held in state as proposed.
+  filters: { search: '', category: '', availableOnly: false },
+  searchTimer: null,
   view: 'browse',
   staffTab: 'requests',
   staffStatus: 'pending',
