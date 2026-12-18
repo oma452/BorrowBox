@@ -1,0 +1,75 @@
+# BorrowBox — Testing Evidence
+
+Course: CSE362c / CSE5531
+Project: BorrowBox — campus micro-lending service
+Repository: https://github.com/oma452/BorrowBox (branch: `main`)
+Team: Omar Shibl (team leader, 231147), Ahmed Walid (220953)
+
+## How to run the tests
+
+Requirements: Node.js 22.5 or later, npm.
+
+```sh
+npm install
+npm test
+```
+
+The suite uses the Node.js built-in test runner (`node --test`) with
+Supertest against the Express app and an in-memory SQLite database, so it
+needs no external services. Test dates are generated relative to today, so
+the suite does not expire.
+
+## Result
+
+Latest recorded run (documented in pull request #2, "Match the app to the
+project proposal", merged 11 December 2026): **19 tests passed, 0 failed**
+(Node 22). The same code was merged into `main` on 18 December 2026 via
+pull request #3.
+
+## What is covered (19 tests, `test/app.test.js`)
+
+### J1 — Browse / discover
+1. Students can discover items using search, category, and availability filters.
+2. `?available=true` filters, items show condition, and item details list
+   booked dates only (no student details leaked).
+
+### J2 — Submit a borrow request
+3. Students create validated, persistent pending requests and only see their own
+   (rejects loans over 3 days and return-before-pickup).
+4. Submitted requests survive a database restart.
+5. Past pickup dates are rejected and same-day returns are allowed.
+6. A student cannot send the same overlapping request twice, but other
+   students can.
+7. Contact details are required, saved, and shown to staff with the request ID.
+
+### J3 — Staff review
+8. Staff approve, reject, pick up, and return requests; students cannot
+   change status; invalid transitions are rejected.
+9. `PATCH /api/requests/:id` answers 200 for staff, 403 for students and 401
+   without login; staff can filter requests by status.
+
+### Booking rules and availability
+10. Approved and active bookings cannot overlap; pending requests are
+    rechecked on approval.
+11. Availability counts approved loans for today, and on-loan items can be
+    requested for later dates.
+12. Removing an item rejects its pending requests and is refused while a
+    loan is approved.
+
+### Inventory, security, and configuration
+13. Staff can add inventory; unauthenticated writes and requests without
+    CSRF are rejected.
+14. Staff set an item condition, and invalid conditions are rejected.
+15. Production requires a custom session secret and provisions only the
+    configured staff account.
+16. Demo accounts and the built-in session secret are only used in development.
+17. Expired sessions are pruned and TRUST_PROXY is applied.
+18. An older database file is upgraded with the condition and contact columns.
+19. The front end is served as ES modules.
+
+## Manual checks recorded in PR #2
+
+- Server started in development mode; `/`, `/api/items?available=true`, and
+  `/api/items/1` checked successfully.
+- Note: the front end should be clicked through (browse, item details,
+  borrow form, staff status filter) before the discussion demo.
