@@ -109,6 +109,7 @@ document.addEventListener('click', (event) => {
     if (search) search.value = '';
     if (available) available.checked = false;
     document.querySelectorAll('input[name="category"]').forEach((input) => { input.checked = false; });
+    state.filters = { search: '', category: '', availableOnly: false };
     loadItems();
   }
   if (event.target.id === 'modal-backdrop') closeModal();
