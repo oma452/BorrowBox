@@ -26,7 +26,7 @@ const demoItems = [
   ['Arduino Lab Kit', 'Lab equipment', 'A starter kit with an Arduino board, cables, and components.', 'Engineering Lab', 'Fair'],
   ['Noise-cancelling Headphones', 'Study tools', 'Over-ear headphones for quiet study sessions.', 'Student Hub', 'Good'],
   ['Portable Projector', 'Presentation', 'A compact projector with HDMI and USB-C connections.', 'Media Lab', 'Good'],
-  ['Lab Coat', 'Lab equipment', 'A size M lab coat for chemistry and biology labs.', 'Chemistry Lab', 'Good'],
+  ['Lab Coat (Size M)', 'Lab equipment', 'A size M lab coat for chemistry and biology labs.', 'Chemistry Lab', 'Good'],
   ['Umbrella', 'Other', 'A large umbrella for rainy days on campus.', 'Student Hub', 'Good']
 ];
 
