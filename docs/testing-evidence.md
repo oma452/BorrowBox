@@ -21,10 +21,12 @@ the suite does not expire.
 
 ## Result
 
-Latest recorded run (documented in pull request #2, "Match the app to the
-project proposal", merged 11 December 2026): **19 tests passed, 0 failed**
-(Node 22). The same code was merged into `main` on 18 December 2026 via
-pull request #3.
+Latest run: **19 tests passed, 0 failed**, executed on 18 December 2026
+against `main` at commit `34000b4` (Node 24), after `npm install`.
+An earlier run documented in pull request #2 (11 December 2026, Node 22)
+also passed 19/19. A smoke check the same day confirmed the server starts,
+the home page returns 200, and `GET /api/items?available=true` returns the
+8 seeded items, including the lab coat and umbrella.
 
 ## What is covered (19 tests, `test/app.test.js`)
 
