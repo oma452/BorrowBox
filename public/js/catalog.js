@@ -6,13 +6,14 @@ import { showModal, showToast } from './ui.js';
 import { emptyState, escapeHtml, formatDate, itemEmoji } from './utils.js';
 
 export async function loadItems() {
-  const q = document.querySelector('#search-input')?.value || '';
-  const category = document.querySelector('input[name="category"]:checked')?.value || '';
-  const available = document.querySelector('#available-only')?.checked;
+  // Sync the search box and filter selections into state, then query from state.
+  state.filters.search = document.querySelector('#search-input')?.value || '';
+  state.filters.category = document.querySelector('input[name="category"]:checked')?.value || '';
+  state.filters.availableOnly = Boolean(document.querySelector('#available-only')?.checked);
   const params = new URLSearchParams();
-  if (q.trim()) params.set('q', q.trim());
-  if (category) params.set('category', category);
-  if (available) params.set('available', 'true');
+  if (state.filters.search.trim()) params.set('q', state.filters.search.trim());
+  if (state.filters.category) params.set('category', state.filters.category);
+  if (state.filters.availableOnly) params.set('available', 'true');
   try {
     const data = await api(`/api/items?${params}`);
     state.items = data.items;
@@ -27,7 +28,7 @@ export async function loadItems() {
 export function renderCatalog() {
   const grid = document.querySelector('#item-grid');
   if (!grid) return;
-  const selectedCategory = document.querySelector('input[name="category"]:checked')?.value || '';
+  const selectedCategory = state.filters.category;
   const categories = document.querySelector('#category-options');
   if (categories) {
     categories.innerHTML = state.categories.map((category) => `
