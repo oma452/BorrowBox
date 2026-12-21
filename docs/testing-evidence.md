@@ -75,3 +75,20 @@ the home page returns 200, and `GET /api/items?available=true` returns the
   `/api/items/1` checked successfully.
 - Note: the front end should be clicked through (browse, item details,
   borrow form, staff status filter) before the discussion demo.
+
+## Diagnosing a defect whose cause is unclear
+
+When a defect is reported but its cause is not clear, we do not guess a fix.
+The evidence needed first is: (1) exact reproduction steps and the account
+role used; (2) expected versus actual behaviour, with the HTTP status and
+response body from the failing request; (3) whether the failure is
+deterministic or intermittent, and on which data (item, dates, request
+status); (4) server logs around the timestamp and the database state for the
+affected rows; and (5) whether the same steps fail in the automated suite
+(`npm test`) or only in the browser. That evidence separates the layers: a
+4xx with a validation message points to client input or a business rule, a
+401/403 points to session or role handling, a 5xx points to server or
+database code, and a correct API response with a wrong screen points to
+client state or rendering. Only after the failing layer is identified do we
+write a regression test that reproduces the defect, fix the cause, and rerun
+the full suite to check nothing else broke.

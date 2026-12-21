@@ -1,15 +1,21 @@
 // Modal, toast and form-error helpers.
 import { state } from './state.js';
 
+let lastFocused = null;
+
 export function showModal(markup) {
+  lastFocused = document.activeElement;
   document.querySelector('#modal-content').innerHTML = markup;
   document.querySelector('#modal-backdrop').hidden = false;
   document.body.style.overflow = 'hidden';
+  document.querySelector('#modal .modal-close')?.focus();
 }
 
 export function closeModal() {
   document.querySelector('#modal-backdrop').hidden = true;
   document.body.style.overflow = '';
+  lastFocused?.focus?.();
+  lastFocused = null;
   state.modalItem = null;
   state.pendingBorrowItem = null;
 }
