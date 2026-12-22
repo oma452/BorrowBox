@@ -35,9 +35,9 @@ Students often need a small item for a day or two and have no reliable way to fi
 
 **Excluded:** payments or deposits; email or SMS notifications; university single sign-on; barcode or QR scanning; reviews or ratings; cloud hosting (the application runs locally). The full scope is in [`docs/scope.md`](scope.md).
 
-## 3. System Design
+## 6. System Design
 
-### 3.1 System structure
+### 6.1 System structure
 
 BorrowBox has three layers (Figure 1). The browser loads one HTML page and a set of JavaScript ES modules that hold the interface state and call the API. The Express server answers JSON requests, checks the session and role, validates input and applies the business rules. SQLite stores users, items, requests and sessions in one file on disk.
 
@@ -47,7 +47,7 @@ BorrowBox has three layers (Figure 1). The browser loads one HTML page and a se
 
 The front-end modules each have one responsibility: `state.js` holds the single state object (user, CSRF token, items, the search and filter selections, current view); `api.js` sends requests and adds the CSRF header; `catalog.js`, `forms.js` and `dashboard.js` render the catalogue, the request form and the staff console; `ui.js` handles the modal, focus and messages; `main.js` wires the events. Each event updates the state, the data is fetched or derived from that state, and the view is rendered from it again, so the screen matches the stored data.
 
-### 3.2 Design decisions
+### 6.2 Design decisions
 
 - **Server-side validation is the authority.** The browser’s date fields help the user, but every rule is checked again on the server before any data changes.
 
@@ -59,7 +59,7 @@ The front-end modules each have one responsibility: `state.js` holds the single 
 
 - **Plain JavaScript modules, no framework.** The state, event and rendering flow stays visible and easy to explain.
 
-### 3.3 API and validation
+### 6.3 API and validation
 
 | Method | Route | Who | Purpose |
 |---|---|---|---|
@@ -76,7 +76,7 @@ The front-end modules each have one responsibility: `state.js` holds the single 
 
 The server answers a rejected request with a status code and an error code in the JSON body: 400 `VALIDATION_ERROR` (return before pickup, longer than 3 days, pickup in the past, missing contact details), 404 `ITEM_UNAVAILABLE`, 409 `DUPLICATE_REQUEST`, `BOOKING_CONFLICT` or `INVALID_TRANSITION`, 401 when not signed in and 403 for the wrong role. Each rule and the test that checks it are listed in [`docs/evidence/validation/README.md`](evidence/validation/README.md).
 
-### 3.4 Data model and request status flow
+### 6.4 Data model and request status flow
 
 - **users**: name, email (unique), bcrypt password hash, role (`student` or `staff`).
 
@@ -92,9 +92,9 @@ The catalogue seed, and demo accounts in development mode only, are created by `
 
 *Figure 2: Request status flow. A new request always starts as Pending.*
 
-## 4. Results and Discussion
+## 9. Results and Discussion
 
-### 4.1 Complete journeys: recorded HTTP and database evidence
+### 9.1 Complete journeys: recorded HTTP and database evidence
 
 To show each journey from browser action to stored data and back, a recording script is used (`scripts/record-evidence.mjs`). It starts the real server on a fresh database file, sends the same requests the browser sends, and reads the database rows directly before and after. It was run at commit `146b395` on 22 December 2026, and all 28 checks passed. Its output is saved as  
 [`docs/evidence/http/api-and-database.md`](evidence/http/api-and-database.md). Table 2 lists the checks that test an HTTP status code.
@@ -125,7 +125,7 @@ To show each journey from browser action to stored data and back, a recording sc
 
 *Table 2: Status-code checks from the recorded run. The other checks in that run cover stored rows, availability and the restart.*
 
-### 4.2 The journeys in the browser
+### 9.2 The journeys in the browser
 
 The screenshots in Figures 3–5 were taken in Chrome on 22 December 2026. The record in [`docs/evidence/ui/manual-checks.md`](evidence/ui/manual-checks.md) says what each of the 14 screenshots shows; where a picture shows less than its step asks, the recorded run above holds the rest.
 
@@ -156,7 +156,7 @@ After approval, the student sees request #1 as Approved.
 
 *Figure 5: J3 staff review.*
 
-### 4.3 Interface, accessibility and compatibility
+### 9.3 Interface, accessibility and compatibility
 
 The interface uses labelled form fields, ARIA labels and live regions (`public/index.html`), responsive layouts with breakpoints at 1000, 700 and 390 px (`public/styles.css`), and keyboard support: focus moves into an opened form, Tab and Shift+Tab stay inside the open modal, Escape closes it, and focus returns to the opener (`public/js/ui.js`, `public/js/main.js`). Figure 6 shows the three widths.
 
@@ -189,11 +189,11 @@ Open borrow form with the focus outline on its last control.
 
 *Figure 7: Open borrow form with the focus outline on its last control.*
 
-### 4.4 Quality: tests and regression checks
+### 9.4 Quality: tests and regression checks
 
 Nineteen automated tests (`test/app.test.js`, Node.js test runner with Supertest and an in-memory database) cover positive, negative and business-rule cases for all three journeys, booking conflicts, privacy (students see only their own requests), persistence across a restart, and configuration. The latest run, on 22 December 2026 at commit `146b395` (Node.js v22.24.0, Linux), passed 19 of 19 ([`docs/evidence/quality/test-run.txt`](evidence/quality/test-run.txt)). The full suite is the regression check: it was re-run on every code commit on `main` ([`docs/evidence/quality/regression-runs.md`](evidence/quality/regression-runs.md)), which shows two changes that broke a test and the commits that fixed them. The test list is in [`docs/testing-evidence.md`](testing-evidence.md).
 
-### 4.5 Security: threats, controls and verification
+### 9.5 Security: threats, controls and verification
 
 | Threat | Control | Verified by |
 |---|---|---|
@@ -209,7 +209,7 @@ Nineteen automated tests (`test/app.test.js`, Node.js test runner with Supertest
 
 No secrets are committed: `.env` is ignored, and `.env.example` holds empty placeholders.
 
-### 4.6 Diagnosis with insufficient initial evidence
+### 9.6 Diagnosis with insufficient initial evidence
 
 **The case.** When the catalogue seed gained an item named *Lab Coat* (commit `f46003b`), the item-condition test started to fail: `POST /api/items` answered 500 where the test expected 201. The regression record shows the same single failure on that commit and the three after it (`05f29a7`, `8a91a62`, `5a4bcf5`).
 
@@ -219,7 +219,7 @@ No secrets are committed: `.env` is ignored, and `.env.example` holds empty plac
 
 **General procedure.** When a defect’s cause is unclear we collect, before any fix: exact reproduction steps and the role used; expected versus actual behaviour with the HTTP status and response body; whether it is deterministic and on which data; server logs and the affected database rows; and whether the automated suite also fails. A 4xx with a validation message points to input or a business rule, a 401/403 to session or role handling, a 5xx to server or database code, and a correct API response with a wrong screen to client state or rendering. Only then do we write a regression test, fix the cause and re-run the full suite.
 
-### 4.7 Limitations and open defects
+### 9.7 Limitations and open defects
 
 - The application runs locally only; there is no hosting, no notifications and no university sign-in (all outside the agreed scope).
 
@@ -231,7 +231,7 @@ No secrets are committed: `.env` is ignored, and `.env.example` holds empty plac
 
 - **Open defect:** the invalid-transition message reads “A approved request cannot be changed to returned.” The article is wrong for statuses that start with a vowel. Next action: choose the article from the status and re-record the evidence.
 
-### 4.8 Reproducing the results
+### 9.8 Reproducing the results
 
 Tested setup: Node.js 22.5 or later (recorded runs used v22.24.0 on Linux).
 
@@ -245,11 +245,11 @@ node scripts/record-evidence.mjs   # re-records the HTTP/database evidence
 
 Demo accounts are created only in development mode and are listed in the README. The final version is the Git tag `v1.0-final`; its commit hash is recorded in `SUBMISSION.md`.
 
-## 5. Conclusion
+## 10. Conclusion
 
 BorrowBox delivers the three required journeys as one working system: the browser sends a request, the server checks the role and validates the input, the result is stored in SQLite and survives a restart, and the interface shows the stored state. The evidence goes beyond status codes: the recorded run checks the stored rows, the tests cover the business rules and the security controls, and the regression record shows the suite catching real breaks. The project gives a campus a simple, traceable way to lend small items without double-booking them.
 
-## 6. Future Work
+## 11. Future Work
 
 - Email or in-app notifications when a request is approved, rejected or due back.
 
@@ -263,7 +263,7 @@ BorrowBox delivers the three required journeys as one working system: the browse
 
 - Tests for the rate limit and for focus returning after Escape.
 
-## 7. Challenges and Solutions
+## 13. Challenges and Solutions
 
 - **Two requests for the same item and dates at once.** Solved by running the overlap check and the insert in one transaction, and by rechecking availability when staff approve.
 
@@ -279,7 +279,7 @@ BorrowBox delivers the three required journeys as one working system: the browse
 
 - **Older database files.** New columns (item condition, contact details) are added when missing, so an older file is upgraded on start (test 18).
 
-## 8. Recommendations
+## 14. Recommendations
 
 - Start with one lab or one service desk and a small catalogue, then add items as staff get used to the approval flow.
 
@@ -291,7 +291,7 @@ BorrowBox delivers the three required journeys as one working system: the browse
 
 - Keep the three-day limit for high-demand items such as chargers, and review it with staff after the first term.
 
-## 9. Individual Contributions
+## 15. Individual Contributions
 
 The work was divided between the two members as follows.
 
