@@ -3,14 +3,15 @@
 The API, database, restart and regression evidence is recorded automatically
 (see [`api-and-database.md`](api-and-database.md) and
 [`regression-runs.md`](regression-runs.md)). The checks below need a person
-at a browser, so they are a checklist to complete, not a record yet. Fill in
-the table at the end after doing them, and save each screenshot in
-`docs/evidence/screenshots/` with the file name given.
+at a browser. The 14 screenshots were provided by Louai Shible on 22 December
+2026 and are saved in [`screenshots/`](screenshots/). The record at the end
+says what each picture shows, including where a picture shows less than the
+step asks for.
 
 الإثباتات بتاعة الـ API والداتابيز وإعادة التشغيل والتستات اتسجلت أوتوماتيك
-في الملفين اللي فوق. الحاجات اللي تحت محتاجة حد يفتح المتصفح بنفسه، فدي قائمة
-تعملوها مش سجل لسه. بعد ما تخلصوا املوا الجدول اللي في الآخر، وحطوا كل صورة في
-`docs/evidence/screenshots/` بنفس اسم الملف المكتوب.
+في الملفين اللي فوق. الحاجات اللي تحت محتاجة حد يفتح المتصفح بنفسه. الـ 14 صورة
+بعتها لؤي شبل يوم 22 ديسمبر 2026 وموجودة في `screenshots/`. السجل اللي في الآخر
+بيقول كل صورة بتوري إيه، وفين الصورة بتوري أقل من المطلوب.
 
 ## Setup / التجهيز
 
@@ -78,6 +79,29 @@ Screenshot: `keyboard-focus-trap.png` (focus outline on the last control in the 
 
 | Check | Done by | Date | Browser | Result / notes |
 |---|---|---|---|---|
-| A. Journey screenshots 1–10 | | | | |
-| B. Responsive 1280 / 700 / 390 | | | | |
-| C. Keyboard steps 1–6 | | | | |
+| A. Journey screenshots 1–10 | Screenshots provided by Louai Shible | 22 Dec 2026 | Not recorded | All 10 files present. Items 3, 5, 7 and 9 show less than the step asks; see the notes below. |
+| B. Responsive 1280 / 700 / 390 | Screenshots provided by Louai Shible | 22 Dec 2026 | Not recorded | Present at 1280×900, 700×900 and 390×844. No sideways overflow is visible in any of them. |
+| C. Keyboard steps 1–6 | Screenshot provided by Louai Shible | 22 Dec 2026 | Not recorded | `keyboard-focus-trap.png` shows the open form with the focus outline on its last control, **Send borrowing request** (step 3). Steps 1, 2, 4, 5 and 6 are not recorded by a screenshot; check them by hand before the demo. |
+
+### What each picture shows / كل صورة بتوري إيه
+
+| File | Shows | Matches the step? |
+|---|---|---|
+| [`j1-filtered.png`](screenshots/j1-filtered.png) | Electronics and Available now ticked; two cards (HDMI Adapter Kit, USB-C Charger). | Yes |
+| [`j1-empty.png`](screenshots/j1-empty.png) | Search `no-such-item-xyz`; the "No items found" message. | Yes |
+| [`j1-network.png`](screenshots/j1-network.png) | A panel listing `GET /api/items?category=Electronics&available=true`, status 200, type fetch. | Partly. It is not the browser's DevTools Network tab and it does not show the JSON body. The request and its full JSON response are recorded in [`api-and-database.md`](api-and-database.md) (J1). |
+| [`j2-form.png`](screenshots/j2-form.png) | Signed in as the student; the labelled borrow form filled in for HDMI Adapter Kit. | Yes |
+| [`j2-invalid.png`](screenshots/j2-invalid.png) | Return date 12/22 before pickup 12/23; the browser's own date check stops the form ("Value must be 12/23/2026 or later"). | Partly. This is the browser-side check. The server's own rejection (400 VALIDATION_ERROR, no row created) is recorded in [`api-and-database.md`](api-and-database.md) (J2). |
+| [`j2-confirmation.png`](screenshots/j2-confirmation.png) | Message "Request #1 for HDMI Adapter Kit is pending staff review." | Yes |
+| [`j2-after-restart.png`](screenshots/j2-after-restart.png) | My requests showing request #1, Pending. | Partly. The picture cannot show that the server was restarted before it was taken. The stop, refused connection, restart and the request still being there are recorded in [`api-and-database.md`](api-and-database.md) (J2). |
+| [`j3-pending-filter.png`](screenshots/j3-pending-filter.png) | Staff console, Borrowing requests filtered by Pending, request #1. | Yes |
+| [`j3-approved.png`](screenshots/j3-approved.png) | After Approve: message "Request approved." and the Pending list now empty. | Partly. It shows the request left the Pending list, not the new status badge. The new status shows in `j3-student-view.png`, and the before/after rows are in [`api-and-database.md`](api-and-database.md) (J3). |
+| [`j3-student-view.png`](screenshots/j3-student-view.png) | Student's My requests showing request #1, Approved. | Yes |
+| [`layout-1280.png`](screenshots/layout-1280.png) | Desktop layout at 1280 px: header, hero, filters beside a three-column grid. | Yes |
+| [`layout-700.png`](screenshots/layout-700.png) | 700 px: navigation moves under the logo, hero stacks, filters move above the grid. | Yes |
+| [`layout-390.png`](screenshots/layout-390.png) | 390 px: the borrow form open and fitting the screen. | Partly. It shows the open form only, not the catalogue at 390 px. |
+| [`keyboard-focus-trap.png`](screenshots/keyboard-focus-trap.png) | Open borrow form with the focus outline on Send borrowing request. | Yes, for step 3 only. |
+
+الصور اللي مكتوب قدامها Partly ناقص فيها حاجة، والحاجة الناقصة متسجلة في
+`api-and-database.md`. خطوات الكيبورد 1 و2 و4 و5 و6 مالهاش صورة، فجربوها بإيدكم
+مرة قبل العرض.

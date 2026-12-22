@@ -103,10 +103,13 @@ broke a test and the commits that fixed them.
 
 - Recorded in PR #2: the server started in development mode, and `/`,
   `/api/items?available=true` and `/api/items/1` answered successfully.
-- Browser checks (screenshots of each journey, layouts at 1280, 700 and
-  390 px, and keyboard-only use including the modal focus trap) are listed
-  in [`evidence/manual-checks.md`](evidence/manual-checks.md) with a record
-  table to fill in.
+- Browser checks: 14 screenshots provided on 22 December 2026 (each
+  journey, layouts at 1280, 700 and 390 px, and the modal focus trap) are in
+  [`evidence/screenshots/`](evidence/screenshots/). The record in
+  [`evidence/manual-checks.md`](evidence/manual-checks.md) says what each
+  shows; four journey pictures show less than their step and point to the
+  recorded API run, and keyboard steps other than the focus trap have no
+  screenshot.
 
 ## Diagnosing a defect whose cause is unclear
 

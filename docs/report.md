@@ -10,7 +10,7 @@ that implements it and to the evidence for it.
 | Criterion | Marks | Implementation | Evidence |
 |---|---:|---|---|
 | Working application | 2.0 | `src/app.js`, `src/db.js`, `src/validation.js` | [`evidence/api-and-database.md`](evidence/api-and-database.md), tests 1–12 in `testing-evidence.md` |
-| Interface and client behaviour | 1.0 | `public/index.html`, `public/styles.css`, `public/js/` | [`evidence/manual-checks.md`](evidence/manual-checks.md), screenshots |
+| Interface and client behaviour | 1.0 | `public/index.html`, `public/styles.css`, `public/js/` | [`evidence/manual-checks.md`](evidence/manual-checks.md), 14 screenshots in [`evidence/screenshots/`](evidence/screenshots/) |
 | Testing, security and diagnosis | 2.0 | `test/app.test.js`, security code in `src/app.js` | [`testing-evidence.md`](testing-evidence.md), [`evidence/regression-runs.md`](evidence/regression-runs.md) |
 | Reproducibility and report | 1.0 | README, `.env.example`, `scripts/record-evidence.mjs` | this report, the tested setup below |
 
@@ -54,6 +54,22 @@ Evidence, recorded from a real run of the server
 All 28 checks in that run passed. Anyone can repeat it with
 `node scripts/record-evidence.mjs`.
 
+Screenshots of the same journeys in the browser
+([`evidence/screenshots/`](evidence/screenshots/)):
+J1 [`j1-filtered`](evidence/screenshots/j1-filtered.png),
+[`j1-empty`](evidence/screenshots/j1-empty.png),
+[`j1-network`](evidence/screenshots/j1-network.png);
+J2 [`j2-form`](evidence/screenshots/j2-form.png),
+[`j2-invalid`](evidence/screenshots/j2-invalid.png),
+[`j2-confirmation`](evidence/screenshots/j2-confirmation.png),
+[`j2-after-restart`](evidence/screenshots/j2-after-restart.png);
+J3 [`j3-pending-filter`](evidence/screenshots/j3-pending-filter.png),
+[`j3-approved`](evidence/screenshots/j3-approved.png),
+[`j3-student-view`](evidence/screenshots/j3-student-view.png).
+Where a picture shows less than its step asks, the record in
+[`evidence/manual-checks.md`](evidence/manual-checks.md) says so and points
+to the recorded run above.
+
 ## Interface and client behaviour (1.0)
 
 - Responsive layouts at 1000, 700 and 390 px breakpoints
@@ -67,9 +83,19 @@ All 28 checks in that run passed. Anyone can repeat it with
   re-render from server responses so the screen matches stored data; an
   empty-state message appears when nothing matches.
 
-Evidence: [`evidence/manual-checks.md`](evidence/manual-checks.md) lists the
-screenshots and the manual responsive and keyboard checks, with a record
-table, and the screenshots go in `docs/evidence/screenshots/`.
+Evidence ([`evidence/manual-checks.md`](evidence/manual-checks.md), with a
+record of what each picture shows):
+
+- Layout at three widths: [`layout-1280`](evidence/screenshots/layout-1280.png),
+  [`layout-700`](evidence/screenshots/layout-700.png),
+  [`layout-390`](evidence/screenshots/layout-390.png) (the borrow form at
+  phone width).
+- Keyboard: [`keyboard-focus-trap`](evidence/screenshots/keyboard-focus-trap.png)
+  shows the focus outline on the last control of the open form. The other
+  keyboard steps have no screenshot and are listed for checking by hand.
+- Client state and labelled form: [`j1-filtered`](evidence/screenshots/j1-filtered.png),
+  [`j1-empty`](evidence/screenshots/j1-empty.png),
+  [`j2-form`](evidence/screenshots/j2-form.png).
 
 ## Testing, security and diagnosis (2.0)
 
