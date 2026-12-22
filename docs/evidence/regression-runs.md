@@ -24,6 +24,9 @@ the day they run, so the results are the same on any day.
 | `5a4bcf5` | 2026-12-18 | Reset state-held filters when clearing catalogue filters | 19 | 18 | **1** |
 | `34000b4` | 2026-12-18 | Name seeded lab coat distinctly from test fixture | 19 | 19 | 0 |
 | `ade0a0d` | 2026-12-22 | Add diagnosis procedure, project report, and modal focus trap | 19 | 19 | 0 |
+| `146b395` | 2026-12-22 | Add evidence recorder, regression record and report (docs and script only) | 19 | 19 | 0 |
+
+The last row is the run saved in full in [`test-run.txt`](test-run.txt).
 
 ## What the re-run shows
 

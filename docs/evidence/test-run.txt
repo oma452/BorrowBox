@@ -1,0 +1,31 @@
+# npm test — 2026-12-22T00:27:28Z, commit 146b395, Node.js v22.24.0, Linux
+
+(node:2129) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ J1: students can discover items using search, category, and availability filters (220.047375ms)
+✔ J2: students create validated, persistent pending requests and only see their own (381.340855ms)
+✔ submitted requests survive a database restart (535.54708ms)
+✔ J3: staff approve, reject, pick up, and return requests; students cannot change status (377.89407ms)
+✔ approved and active bookings cannot overlap; pending requests are rechecked on approval (442.707945ms)
+✔ staff can add inventory; unauthenticated writes and requests without CSRF are rejected (354.616763ms)
+✔ production requires a custom session secret and provisions only the configured staff account (250.796213ms)
+✔ past pickup dates are rejected and same-day returns are allowed (264.613175ms)
+✔ a student cannot send the same overlapping request twice, but other students can (349.212166ms)
+✔ availability counts approved loans for today, and on-loan items can be requested for later dates (447.263649ms)
+✔ removing an item rejects its pending requests and is refused while a loan is approved (354.071432ms)
+✔ demo accounts and the built-in session secret are only used in development (335.294028ms)
+✔ expired sessions are pruned and TRUST_PROXY is applied (170.252147ms)
+✔ J1: ?available=true filters, items show condition, and item details list booked dates only (357.828935ms)
+✔ J2: contact details are required, saved, and shown to staff with the request ID (348.592493ms)
+✔ J3: PATCH /api/requests/:id answers 200 for staff, 403 for students and 401 without login; staff can filter by status (363.114966ms)
+✔ staff set an item condition, and invalid conditions are rejected (261.447356ms)
+✔ an older database file is upgraded with the condition and contact columns (168.134206ms)
+✔ the front end is served as ES modules (202.608853ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6555.207582

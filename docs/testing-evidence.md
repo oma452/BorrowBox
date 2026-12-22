@@ -21,8 +21,12 @@ the suite does not expire.
 
 ## Result
 
-Latest run: **19 tests passed, 0 failed**, executed on 18 December 2026
-against `main` at commit `34000b4` (Node 24), after `npm install`.
+Latest run: **19 tests passed, 0 failed**, executed on 22 December 2026
+against `main` at commit `146b395` (Node.js v22.24.0, Linux), after
+`npm ci`. The full output is in
+[`evidence/test-run.txt`](evidence/test-run.txt).
+The previous run, on 18 December 2026 against commit `34000b4` (Node 24),
+also passed 19/19.
 An earlier run documented in pull request #2 (11 December 2026, Node 22)
 also passed 19/19. A smoke check the same day confirmed the server starts,
 the home page returns 200, and `GET /api/items?available=true` returns the
