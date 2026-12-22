@@ -1,0 +1,362 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+
+% All text and tables in black.
+\color{black}
+\captionsetup{font=small,labelfont=bf}
+\setlist{itemsep=2pt,topsep=4pt}
+\lstset{basicstyle=\ttfamily\small,columns=fullflexible,frame=single,
+  rulecolor=\color{black},keepspaces=true,showstringspaces=false}
+\graphicspath{{evidence/screenshots/}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\code}[1]{\texttt{#1}}
+\setlength{\emergencystretch}{3em}
+
+\title{\textbf{BorrowBox --- Project Report}\\[4pt]
+  \large Campus micro-lending service}
+\author{CSE362c / CSE5531}
+\date{22 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{center}
+\begin{tabular}{llll}
+\toprule
+Name & ID & University email & GitHub \\
+\midrule
+Omar Shibl (team leader) & 231147 & omar.mohamed190@msa.edu.eg & oma452 \\
+Ahmed Walid & 220953 & ahmed.walid5@msa.edu.eg & ahmedwalid00 \\
+\bottomrule
+\end{tabular}
+
+\vspace{6pt}
+Repository: \url{https://github.com/oma452/BorrowBox} (branch \code{main})
+\end{center}
+
+\noindent Each section below matches one marking criterion and points to the
+code that implements it and to the evidence for it. Paths are relative to the
+repository root; evidence files are in \code{docs/evidence/}.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.3cm} r Y Y}
+\toprule
+Criterion & Marks & Implementation & Evidence \\
+\midrule
+Working application & 2.0 &
+  \code{src/app.js}, \code{src/db.js}, \code{src/validation.js} &
+  \code{api-and-database.md}; tests 1--12 in \code{testing-evidence.md};
+  journey screenshots \\
+Interface and client behaviour & 1.0 &
+  \code{public/index.html}, \code{public/styles.css}, \code{public/js/} &
+  \code{manual-checks.md}; 14 screenshots in \code{screenshots/} \\
+Testing, security and diagnosis & 2.0 &
+  \code{test/app.test.js}, security code in \code{src/app.js} &
+  \code{testing-evidence.md}, \code{test-run.txt}, \code{regression-runs.md} \\
+Reproducibility and report & 1.0 &
+  README, \code{.env.example}, \code{scripts/record-evidence.mjs} &
+  this report, the tested setup in Section~\ref{sec:repro} \\
+\bottomrule
+\end{tabularx}
+\caption{Marking criteria, implementation and evidence.}
+\end{table}
+
+%----------------------------------------------------------------------
+\section{Working application (2.0)}
+
+Three journeys are implemented and documented in the README.
+
+\begin{itemize}
+\item \textbf{J1 browse:} search and filter inventory by category and
+  availability (\code{GET /api/items} with the \code{category} and \code{available=true} query parameters, and
+  \code{GET /api/items/:id}).
+\item \textbf{J2 submit:} a borrowing request with server-side validation:
+  pickup not in the past, return not before pickup, maximum 3 days, contact
+  details required, item must exist, and no overlap with an approved or
+  active booking or with the same student's open request
+  (\code{src/validation.js}, \code{POST /api/requests} in \code{src/app.js}).
+  The check and the insert run in one transaction.
+\item \textbf{J3 staff review:} Pending $\rightarrow$ Approved $\rightarrow$
+  Picked up $\rightarrow$ Returned, or Pending $\rightarrow$ Rejected
+  (\code{ALLOWED\_TRANSITIONS} and \code{PATCH /api/requests/:id} in
+  \code{src/app.js}). Only staff may change a status; invalid transitions and
+  overlapping approvals are rejected.
+\item \textbf{Persistence:} SQLite file on disk (\code{src/db.js}).
+\end{itemize}
+
+\subsection{Recorded API and database evidence}
+
+The evidence below was recorded from a real run of the server against a
+fresh database file (\code{docs/evidence/api-and-database.md}, commit
+\code{146b395}, 22 December 2026). It contains each request and response in
+full, with the database rows before and after.
+
+\begin{itemize}
+\item J1: the filtered \code{GET} request and its 200 JSON response, the same
+  records read from the \code{items} table, and an empty result for a search
+  with no matches.
+\item J2: five invalid submissions answered 400 or 404 with an error message
+  and no row created (row count before and after); the valid submission
+  answered 201 and its stored row with status \code{pending}; a duplicate
+  answered 409; another student's overlapping request answered 409.
+\item Restart: the server was stopped with SIGTERM, a request while it was
+  down was refused, and after a restart on the same database file the request
+  was still returned by the API and still in the table.
+\item J3: \code{PATCH} answered 401 without login and 403 for a student, with
+  the row unchanged; the staff Pending filter; the stored row before and after
+  approval; the item's availability before and after; an invalid transition
+  (Approved $\rightarrow$ Returned) answered 409 with the row unchanged;
+  Picked up and Returned answered 200; the student's own list shows the final
+  status.
+\end{itemize}
+
+\noindent All 28 checks in that run passed. Anyone can repeat it with
+\code{node scripts/record-evidence.mjs}. Table~\ref{tab:api} lists the checks
+that test an HTTP status code.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{l Y c c c}
+\toprule
+Journey & Check & Expected & Actual & Result \\
+\midrule
+J1 & \code{GET /api/items} & 200 & 200 & Pass \\
+J1 & Filtered \code{GET} (category and availability) & 200 & 200 & Pass \\
+J1 & Item details \code{GET /api/items/:id} & 200 & 200 & Pass \\
+J2 & Five invalid submissions (return before pickup, longer than 3 days,
+     pickup in the past, missing contact, unknown item) & 4xx & 4xx & Pass \\
+J2 & Valid request & 201 & 201 & Pass \\
+J2 & Duplicate overlapping request & 409 & 409 & Pass \\
+J2 & Overlap with an approved booking & 409 & 409 & Pass \\
+J3 & \code{PATCH} without login & 401 & 401 & Pass \\
+J3 & \code{PATCH} as a student & 403 & 403 & Pass \\
+J3 & Staff approve & 200 & 200 & Pass \\
+J3 & Invalid transition (Approved $\rightarrow$ Returned) & 409 & 409 & Pass \\
+J3 & Picked up & 200 & 200 & Pass \\
+J3 & Returned & 200 & 200 & Pass \\
+\bottomrule
+\end{tabularx}
+\caption{Status-code checks from the recorded run (\code{api-and-database.md}).
+The other checks in that run cover stored rows, availability and the restart.}
+\label{tab:api}
+\end{table}
+
+\subsection{The journeys in the browser}
+
+The screenshots in Figures~\ref{fig:j1}--\ref{fig:j3} were provided by Louai
+Shible on 22 December 2026 and taken in Chrome. The record in
+\code{manual-checks.md} says what each of the 14 screenshots shows, including
+where one shows less than its step asks; in those cases the recorded run above
+holds the rest.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \includegraphics[width=\linewidth]{j1-filtered.png}
+  \caption{Electronics and \emph{Available now} ticked: two cards.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \includegraphics[width=\linewidth]{j1-empty.png}
+  \caption{A search with no matches shows the empty-state message.}
+\end{subfigure}
+\caption{J1 browse and filter.}
+\label{fig:j1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \includegraphics[width=\linewidth]{j2-form.png}
+  \caption{The labelled borrow form, signed in as the student.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \includegraphics[width=\linewidth]{j2-confirmation.png}
+  \caption{Confirmation: request \#1 is pending staff review.}
+\end{subfigure}
+
+\vspace{6pt}
+\begin{subfigure}[t]{0.49\textwidth}
+  \includegraphics[width=\linewidth]{j2-after-restart.png}
+  \caption{\emph{My requests} still shows request \#1. The picture cannot
+  show the restart itself; that is recorded in \code{api-and-database.md}.}
+\end{subfigure}
+\caption{J2 submit a borrowing request.}
+\label{fig:j2}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \includegraphics[width=\linewidth]{j3-pending-filter.png}
+  \caption{Staff console filtered by Pending, request \#1.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \includegraphics[width=\linewidth]{j3-student-view.png}
+  \caption{After approval, the student sees request \#1 as Approved.}
+\end{subfigure}
+\caption{J3 staff review.}
+\label{fig:j3}
+\end{figure}
+
+%----------------------------------------------------------------------
+\section{Interface and client behaviour (1.0)}
+
+\begin{itemize}
+\item Responsive layouts at 1000, 700 and 390\,px breakpoints
+  (\code{public/styles.css}).
+\item Labelled form fields, ARIA labels and live regions
+  (\code{public/index.html}).
+\item Keyboard support: focus moves into opened forms, Escape closes the
+  modal, Tab and Shift+Tab are kept inside the open modal, and focus returns
+  to the opener on close (\code{public/js/ui.js}, \code{public/js/main.js}).
+\item Clear client state: search and filter selections are held in
+  \code{public/js/state.js} and the catalogue is queried from that state;
+  views re-render from server responses so the screen matches stored data; an
+  empty-state message appears when nothing matches
+  (Figure~\ref{fig:j1}).
+\end{itemize}
+
+\subsection{Layout at three widths}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.48\textwidth}
+  \includegraphics[width=\linewidth]{layout-1280.png}
+  \caption{1280\,px: filters beside a three-column grid.}
+\end{subfigure}\hfill
+\begin{subfigure}[b]{0.27\textwidth}
+  \includegraphics[width=\linewidth]{layout-700.png}
+  \caption{700\,px: navigation under the logo, filters above the grid.}
+\end{subfigure}\hfill
+\begin{subfigure}[b]{0.18\textwidth}
+  \includegraphics[width=\linewidth]{layout-390.png}
+  \caption{390\,px: the borrow form fits the screen.}
+\end{subfigure}
+\caption{Responsive layout. No sideways overflow is visible at any width.
+The 390\,px picture shows the open form only, not the catalogue.}
+\label{fig:layout}
+\end{figure}
+
+\subsection{Keyboard-only check}
+
+The keyboard-only check was done by hand by Louai Shible in Chrome on
+22 December 2026, without the mouse. Table~\ref{tab:kbd} gives his results;
+Figure~\ref{fig:kbd} shows the focus kept inside the open form.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.2cm} Y}
+\toprule
+Step & Result reported \\
+\midrule
+1. Tab order & Sensible order: navigation, filters, search, category,
+  availability, then the item buttons. \\
+2. Open the form with Enter & Reached \emph{Request item} with Tab and opened
+  the form with Enter. \\
+3. Focus stays in the open form & Tab does not leave the form while it is
+  open. \\
+4. Fill and submit by keyboard & Dates and contact details filled in and sent
+  without the mouse; the confirmation appeared. \\
+5. Escape & Escape closed the form. Whether focus went back to the opening
+  button was not reported. \\
+6. Staff approval by keyboard & Reached \emph{Approve} with Tab, pressed
+  Enter, and the request became Approved. \\
+\bottomrule
+\end{tabularx}
+\caption{Keyboard-only check (\code{manual-checks.md}).}
+\label{tab:kbd}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{keyboard-focus-trap.png}
+\caption{Open borrow form with the focus outline on its last control,
+\emph{Send borrowing request}.}
+\label{fig:kbd}
+\end{figure}
+
+%----------------------------------------------------------------------
+\section{Testing, security and diagnosis (2.0)}
+
+\begin{itemize}
+\item \textbf{Tests:} 19 automated tests (\code{test/app.test.js}) cover
+  positive, negative and business-rule cases for all three journeys, booking
+  conflicts, privacy (students see only their own requests), and
+  configuration. The latest run, on 22 December 2026 at commit \code{146b395}
+  (Node.js v22.24.0, Linux), passed 19 of 19; the full output is in
+  \code{docs/evidence/test-run.txt}. Details are in
+  \code{docs/testing-evidence.md}.
+\item \textbf{Security controls:} bcrypt password hashing, CSRF protection,
+  server-enforced role authorization (401/403), parameterized SQL,
+  HttpOnly/SameSite session cookies (Secure in production), rate limiting on
+  sign-in and registration, and a required session secret outside
+  development. Tests 8, 9, 13 and 15--17 (numbered as in
+  \code{testing-evidence.md}) check them, and the recorded run shows the 401
+  and 403 responses (Table~\ref{tab:api}).
+\item \textbf{Regression checks:} the full suite is run after every change.
+  The file \code{regression-runs.md} (in \code{docs/evidence/}) re-runs the suite on every code
+  commit on \code{main} and shows the two regressions it exposed and the
+  commits that fixed them.
+\end{itemize}
+
+\subsection{Diagnosing a defect whose cause is unclear}
+
+When a defect is reported but its cause is not clear, we do not guess a fix.
+The evidence needed first is:
+\begin{enumerate}
+\item exact reproduction steps and the account role used;
+\item expected versus actual behaviour, with the HTTP status and response
+  body from the failing request;
+\item whether the failure is deterministic or intermittent, and on which data
+  (item, dates, request status);
+\item server logs around the timestamp and the database state for the
+  affected rows;
+\item whether the same steps fail in the automated suite (\code{npm test}) or
+  only in the browser.
+\end{enumerate}
+That evidence separates the layers: a 4xx with a validation message points to
+client input or a business rule, a 401/403 points to session or role
+handling, a 5xx points to server or database code, and a correct API response
+with a wrong screen points to client state or rendering. Only after the
+failing layer is identified do we write a regression test that reproduces the
+defect, fix the cause, and rerun the full suite to check nothing else broke.
+
+%----------------------------------------------------------------------
+\section{Reproducibility and report (1.0)}
+\label{sec:repro}
+
+Tested setup: Node.js 22.5 or later (recorded runs used Node.js v22.24.0 on
+Linux), then:
+
+\begin{lstlisting}
+npm install
+cp .env.example .env
+npm start            # open http://localhost:3000
+npm test             # 19 tests, in-memory database, no external services
+node scripts/record-evidence.mjs   # re-records the API/database evidence
+\end{lstlisting}
+
+\noindent Demo accounts are created only in development mode and are listed in the
+README. The final version is \code{main} in the repository above; the commit
+of each recorded run is written at the top of its evidence file.
+
+\end{document}

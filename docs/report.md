@@ -4,6 +4,9 @@ Course: CSE362c / CSE5531. Team: Omar Shibl (team leader, 231147),
 Ahmed Walid (220953). Repository: https://github.com/oma452/BorrowBox
 (branch `main`).
 
+A LaTeX version of this report, with the screenshots as figures, is in
+[`report.tex`](report.tex) and compiled to [`report.pdf`](report.pdf).
+
 Each section below matches one marking criterion and points to the code
 that implements it and to the evidence for it.
 
