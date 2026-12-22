@@ -81,7 +81,7 @@ Screenshot: `keyboard-focus-trap.png` (focus outline on the last control in the 
 |---|---|---|---|---|
 | A. Journey screenshots 1–10 | Screenshots provided by Louai Shible | 22 Dec 2026 | Chrome | All 10 files present. Items 3, 5, 7 and 9 show less than the step asks; see the notes below. |
 | B. Responsive 1280 / 700 / 390 | Screenshots provided by Louai Shible | 22 Dec 2026 | Chrome | Present at 1280×900, 700×900 and 390×844. No sideways overflow is visible in any of them. |
-| C. Keyboard steps 1–6 | Screenshot provided by Louai Shible | 22 Dec 2026 | Chrome | `keyboard-focus-trap.png` shows the open form with the focus outline on its last control, **Send borrowing request** (step 3). Steps 1, 2, 4, 5 and 6 are not recorded by a screenshot; check them by hand before the demo. |
+| C. Keyboard steps 1–6 | Done by hand by Louai Shible; screenshot provided by him | 22 Dec 2026 | Chrome | Steps 1–4 passed and step 5's Escape closed the form; step 6 reached Approve by Tab. Details and what was not reported are below. |
 
 ### What each picture shows / كل صورة بتوري إيه
 
@@ -103,5 +103,23 @@ Screenshot: `keyboard-focus-trap.png` (focus outline on the last control in the 
 | [`keyboard-focus-trap.png`](screenshots/keyboard-focus-trap.png) | Open borrow form with the focus outline on Send borrowing request. | Yes, for step 3 only. |
 
 الصور اللي مكتوب قدامها Partly ناقص فيها حاجة، والحاجة الناقصة متسجلة في
-`api-and-database.md`. خطوات الكيبورد 1 و2 و4 و5 و6 مالهاش صورة، فجربوها بإيدكم
-مرة قبل العرض.
+`api-and-database.md`.
+
+### Keyboard-only check by hand / فحص الكيبورد باليد
+
+Done by Louai Shible in Chrome on 22 December 2026, using the keyboard only.
+His results, step by step:
+
+| Step | Result reported |
+|---|---|
+| 1. Tab order | Focus moves in a sensible order: navigation, filters, search, category, availability, then the item buttons. |
+| 2. Open the form with Enter | Reached the **Request item** button with Tab and opened the form with Enter. |
+| 3. Focus stays in the open form | Tab does not leave the form while it is open (also shown in `keyboard-focus-trap.png`). |
+| 4. Fill and submit by keyboard | Dates and contact details filled in and sent without the mouse; the confirmation "Request #1 … is pending staff review" appeared. |
+| 5. Escape | Escape closed the form. Whether focus went back to the button that opened it was not reported. |
+| 6. Staff approval by keyboard | Reached the **Approve** button with Tab. Pressing it and the result were not reported. |
+
+اتعمل باليد على Chrome يوم 22 ديسمبر 2026 بالكيبورد بس: الترتيب منطقي، Enter
+بيفتح الفورم، Tab مش بيخرج برا الفورم وهي مفتوحة، الملء والإرسال اشتغلوا وظهر
+التأكيد، Esc قفل الفورم، والموظف وصل لزرار Approve بالـ Tab. رجوع التركيز للزرار
+بعد Esc ونتيجة الضغط على Approve ماتسجلوش.

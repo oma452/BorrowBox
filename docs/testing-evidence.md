@@ -108,8 +108,8 @@ broke a test and the commits that fixed them.
   [`evidence/screenshots/`](evidence/screenshots/). The record in
   [`evidence/manual-checks.md`](evidence/manual-checks.md) says what each
   shows; four journey pictures show less than their step and point to the
-  recorded API run, and keyboard steps other than the focus trap have no
-  screenshot.
+  recorded API run. The keyboard-only check was done by hand in Chrome on
+  22 December 2026 and its results are recorded there.
 
 ## Diagnosing a defect whose cause is unclear
 

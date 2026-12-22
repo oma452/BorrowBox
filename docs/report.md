@@ -91,8 +91,11 @@ record of what each picture shows):
   [`layout-390`](evidence/screenshots/layout-390.png) (the borrow form at
   phone width).
 - Keyboard: [`keyboard-focus-trap`](evidence/screenshots/keyboard-focus-trap.png)
-  shows the focus outline on the last control of the open form. The other
-  keyboard steps have no screenshot and are listed for checking by hand.
+  shows the focus outline on the last control of the open form. The full
+  keyboard-only check was done by hand in Chrome on 22 December 2026 (Tab
+  order, opening the form with Enter, focus kept inside it, submitting by
+  keyboard, Escape closing it, and reaching Approve as staff); the results
+  are in `manual-checks.md`.
 - Client state and labelled form: [`j1-filtered`](evidence/screenshots/j1-filtered.png),
   [`j1-empty`](evidence/screenshots/j1-empty.png),
   [`j2-form`](evidence/screenshots/j2-form.png).
