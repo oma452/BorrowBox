@@ -1,12 +1,15 @@
 # BorrowBox demo script
 
-A live demo of about 6.5 minutes. It follows each journey from the browser to
-the database and back, then shows a restart check and a 403 security check.
+A live demo of about 6.75 minutes. It follows each journey from the browser
+to the database and back, then shows a restart check and a 403 security
+check.
 
-The speaking parts are split equally between the two members, as in the
-report's Defense Responsibilities section: about 3 minutes 15 seconds each.
-The split says who presents what, not who wrote which code; both members
-should be ready to answer questions on any part.
+The presenting split follows the report's Individual Contributions section:
+Ahmed Walid presents J1 and J3, the parts of the interface he built, and Omar
+Shibl presents J2, the server rules, the security check and the diagnosis
+case. Ahmed speaks for about 3 minutes 30 seconds and Omar for about
+3 minutes 15 seconds. Both members should be ready to answer questions on
+any part.
 
 | Time | Part | Presenter |
 |---|---|---|
@@ -14,9 +17,10 @@ should be ready to answer questions on any part.
 | 0:30 to 1:45 | J1 browse, search and filter | Ahmed Walid |
 | 1:45 to 3:15 | J2 submit a request, with server validation | Omar Shibl |
 | 3:15 to 3:45 | Restart check | Omar Shibl |
-| 3:45 to 5:00 | J3 staff review and the 403 security check | Omar Shibl |
-| 5:00 to 5:45 | Responsive layout and keyboard use | Ahmed Walid |
-| 5:45 to 6:30 | Diagnosis case and close | Ahmed Walid |
+| 3:45 to 4:45 | J3 staff review, pickup and return | Ahmed Walid |
+| 4:45 to 5:15 | 403 security check | Omar Shibl |
+| 5:15 to 6:00 | Responsive layout and keyboard use | Ahmed Walid |
+| 6:00 to 6:45 | Diagnosis case and close | Omar Shibl |
 
 ## Before the demo
 
@@ -102,35 +106,43 @@ Show the architecture slide while saying this.
 2. Run `npm start` again and refresh. Open **My requests**: request 1 is
    still there, because it is in the SQLite file.
 
-## 3:45 J3 staff review and the 403 check (Omar)
+## 3:45 J3 staff review, pickup and return (Ahmed)
 
 1. In the staff window, sign in as staff and open the **Staff console**.
    Filter by **Pending**. Press **Approve** on request 1.
 2. Run `node scripts/show-requests.mjs`: request 1 is now `approved`.
 3. In the student window, open **My requests**: request 1 shows Approved.
-4. Security check: a student must not be able to change a status. In the
-   student window's Console, paste:
 
-   ```js
-   const { token: t } = await (await fetch('/api/auth/csrf')).json();
-   const res = await fetch('/api/requests/1', { method: 'PATCH',
-     headers: { 'Content-Type': 'application/json', 'x-csrf-token': t },
-     body: JSON.stringify({ status: 'returned' }) });
-   console.log(res.status, await res.json());
-   ```
+   > `dashboard.js` draws the staff console and its buttons. A press sends
+   > the new status through `api.js` with the CSRF token, the server checks
+   > that the change is allowed, and both views are rendered again from the
+   > stored row.
 
-   Expected: `403` with `FORBIDDEN`. Run `node scripts/show-requests.mjs`:
-   request 1 is still `approved`.
-
-   > Hiding the button is not the protection. `requireRole` on the route
-   > answers 401 without a session and 403 for the wrong role, and every
-   > write also needs the CSRF token.
-
-5. Back in the staff window, press **Mark picked up**, then **Mark returned**, and
-   show the status change each time. Going from Approved straight to
+4. Back in the staff window, press **Mark picked up**, then **Mark returned**,
+   and show the status change each time. Going from Approved straight to
    Returned is refused with 409, as the recorded evidence shows.
 
-## 5:00 Responsive layout and keyboard (Ahmed)
+## 4:45 403 security check (Omar)
+
+A student must not be able to change a status. In the student window's
+Console, paste:
+
+```js
+const { token: t } = await (await fetch('/api/auth/csrf')).json();
+const res = await fetch('/api/requests/1', { method: 'PATCH',
+  headers: { 'Content-Type': 'application/json', 'x-csrf-token': t },
+  body: JSON.stringify({ status: 'rejected' }) });
+console.log(res.status, await res.json());
+```
+
+Expected: `403` with `FORBIDDEN`. Run `node scripts/show-requests.mjs`:
+request 1 is still `returned`.
+
+> Hiding the button is not the protection. `requireRole` on the route
+> answers 401 without a session and 403 for the wrong role, and every write
+> also needs the CSRF token.
+
+## 5:15 Responsive layout and keyboard (Ahmed)
 
 1. In DevTools, turn on the device toolbar and show widths of 1280, 700 and
    390 pixels. The layout changes at 1000, 700 and 390 pixels, with no
@@ -139,7 +151,7 @@ Show the architecture slide while saying this.
    Enter, Tab through the form and show that focus stays inside it, then
    press Escape to close it.
 
-## 5:45 Diagnosis case and close (Ahmed)
+## 6:00 Diagnosis case and close (Omar)
 
 > When the catalogue gained a Lab Coat item, one test started failing with
 > a 500. A 500 alone doesn't tell you whether the server or the database

@@ -23,7 +23,7 @@
   \insertframenumber/\inserttotalframenumber\hspace{1em}}\vspace{0.6em}}
 \newcommand{\presenter}{}
 \newcommand{\insertpresenter}{\presenter}
-\newcommand{\setpresenter}[1]{\renewcommand{\presenter}{Presenter: #1}}
+\newcommand{\setpresenter}[1]{\def\presentername{#1}\ifx\presentername\empty\renewcommand{\presenter}{}\else\renewcommand{\presenter}{Presenter: #1}\fi}
 \newcommand{\code}[1]{\texttt{#1}}
 \graphicspath{{evidence/ui/screenshots/}}
 
@@ -145,7 +145,8 @@ transaction.
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{J3: staff review and role checks}
+\setpresenter{Ahmed Walid}
+\begin{frame}{J3: staff review, pickup and return}
 \centering
 \begin{tikzpicture}[
   st/.style={draw=black, thick, rounded corners=8pt, minimum width=2.2cm,
@@ -165,15 +166,16 @@ transaction.
 \vspace{0.8em}
 \raggedright\small
 \begin{itemize}
+\item The staff console (\code{dashboard.js}) shows only the next allowed
+  step: Approve or Decline, Mark picked up, Mark returned.
 \item Any other change is refused with 409, and the row stays the same.
 \item Approval rechecks the dates, so one item has one active loan.
-\item \code{PATCH} without a session: 401. As a student: 403.
-\item Data survives a restart: the request is still there after the server
-  is stopped and started on the same file.
+\item The student's \emph{My requests} view shows each new status.
 \end{itemize}
 \end{frame}
 
 %----------------------------------------------------------------------
+\setpresenter{Omar Shibl}
 \begin{frame}{Testing and security evidence}
 \begin{columns}[T]
 \begin{column}{0.42\textwidth}
@@ -184,7 +186,7 @@ transaction.
 \item Recorded run of the real server: \textbf{28 of 28} HTTP and database
   checks
 \item The suite was re-run on every code commit and caught two real breaks
-\item Keyboard and layout checked by hand in Chrome
+\item Restart check: the request is still there after the server restarts
 \end{itemize}
 \end{column}
 \begin{column}{0.55\textwidth}
@@ -193,7 +195,7 @@ transaction.
 \toprule
 Threat & Control \\
 \midrule
-Student changes data & Role checks on every write route \\
+Student changes data & Role checks: 401 with no session, 403 for a student \\
 Forged requests & CSRF token on every write \\
 Weak passwords & bcrypt; 20 sign-ins per 15 min \\
 SQL injection & Parameterized queries \\
@@ -206,7 +208,6 @@ Default secrets & No start without a secret \\
 \end{frame}
 
 %----------------------------------------------------------------------
-\setpresenter{Ahmed Walid}
 \begin{frame}{Diagnosis with too little evidence at first}
 \small
 \textbf{Symptom:} after a \emph{Lab Coat} item was added to the catalogue, one
@@ -256,32 +257,34 @@ went back to 19 of 19.
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Who presents what}
-\small
-The presentation is split equally. Both of us can answer questions on any
-part.
-
-\vspace{0.6em}
+\begin{frame}{Individual contributions}
+\footnotesize
 \begin{columns}[T]
 \begin{column}{0.48\textwidth}
-\textbf{Ahmed Walid (220953)}
+\textbf{Omar Shibl (231147): back end and data}
 \begin{itemize}
-\item J1 browse, search and filter, end to end
-\item Front-end modules and the state object
-\item Responsive layout and keyboard use
-\item The diagnosis case
+\item \code{src/app.js}: the whole API, items and requests
+\item \code{src/db.js}: SQLite, tables, booking and overlap
+\item \code{src/validation.js}: dates, 3-day limit, overlaps
+\item Security: sign-in, roles, CSRF, password hashing
 \end{itemize}
 \end{column}
 \begin{column}{0.48\textwidth}
-\textbf{Omar Shibl (231147)}
+\textbf{Ahmed Walid (220953): front end and experience}
 \begin{itemize}
-\item J2 submit, with server validation
-\item J3 staff review and role checks
-\item SQLite persistence and the restart check
-\item Security controls and their tests
+\item \code{index.html}, \code{styles.css}: design, 1280/700/390 px
+\item \code{catalog.js}: catalogue and filters (J1)
+\item \code{dashboard.js}: my requests, staff console (J3)
+\item \code{forms.js}: borrow form (J2), errors, focus trap, keyboard
 \end{itemize}
 \end{column}
 \end{columns}
+
+\vspace{0.6em}
+\textbf{Shared:} 19 tests (Omar: API, rules, security; Ahmed: J1/J2/J3
+journeys). Report (Omar: back end, diagnosis; Ahmed: interface,
+screenshots). Demo (Omar: J2, rules, security, diagnosis; Ahmed: J1, J3,
+layout, keyboard).
 \end{frame}
 
 \end{document}

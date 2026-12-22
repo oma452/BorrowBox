@@ -291,13 +291,14 @@ BorrowBox delivers the three required journeys as one working system: the browse
 
 - Keep the three-day limit for high-demand items such as chargers, and review it with staff after the first term.
 
-## 9. Defense Responsibilities
+## 9. Individual Contributions
 
-The table below sets out what each member will demonstrate and explain in the individual assessment. It divides the presentation equally between the two members; it is not a statement of who wrote which code. Each member follows one or two complete journeys from the browser to the database and back, and both are prepared to answer questions on any part of the system.
+The work was divided between the two members as follows.
 
-| Member | Will demonstrate and explain |
+| Member | Contribution |
 |---|---|
-| Ahmed Walid (220953) | J1 browse, search and filter end to end: the browser event, the `GET /api/items` request, the SQL query, the JSON response and the rendered cards.<br>The front-end modules and the single state object.<br>The responsive layout and keyboard and accessibility support.<br>The diagnosis case and the general diagnosis procedure. |
-| Omar Shibl (231147) | J2 submit a request end to end: server validation, the booking rules and the transaction that stores the row.<br>J3 staff review: the allowed status changes and the role checks (401 and 403).<br>SQLite persistence and the restart check.<br>The security controls and the tests that verify them. |
+| Omar Shibl (231147), back end and data | `src/app.js`: the whole API, including the items and requests endpoints.<br>`src/db.js`: the SQLite database, its tables, and booking and overlap handling.<br>`src/validation.js`: validation of dates, the three-day limit and overlap prevention.<br>Security: sign-in, the student and staff roles, CSRF protection and password hashing. |
+| Ahmed Walid (220953), front end and user experience | `public/index.html` and `public/styles.css`: the interface design and the responsive layout at 1280, 700 and 390 px.<br>`public/js/catalog.js`: the catalogue and filtering (J1).<br>`public/js/dashboard.js`: the student's requests and the staff console (J3).<br>`public/js/forms.js`: the borrowing form (J2), its error messages, the focus trap and keyboard support. |
+| Shared | Tests (19): Omar wrote the API, business-rule and security tests; Ahmed wrote the J1, J2 and J3 journey tests from the user's side.<br>Documentation: Omar wrote the back-end and diagnosis sections of the report; Ahmed wrote the interface section and the screenshots.<br>Demo: Omar explains J2 and the business rules; Ahmed explains J1 and J3. |
 
-*Table 5: Defense responsibilities. The demo script ([`docs/demo-script.md`](demo-script.md)) and the slides follow the same split.*
+*Table 5: Individual contributions. The demo script ([`docs/demo-script.md`](demo-script.md)) and the slides show who presents each part.*
