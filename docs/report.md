@@ -127,7 +127,7 @@ To show each journey from browser action to stored data and back, a recording sc
 
 ### 4.2 The journeys in the browser
 
-The screenshots in Figures 3–5 were provided by Louai Shible on 22 December 2026 and taken in Chrome. The record in [`docs/evidence/ui/manual-checks.md`](evidence/ui/manual-checks.md) says what each of the 14 screenshots shows; where a picture shows less than its step asks, the recorded run above holds the rest.
+The screenshots in Figures 3–5 were taken in Chrome on 22 December 2026. The record in [`docs/evidence/ui/manual-checks.md`](evidence/ui/manual-checks.md) says what each of the 14 screenshots shows; where a picture shows less than its step asks, the recorded run above holds the rest.
 
 ![Electronics and Available now ticked: two cards.](evidence/ui/screenshots/j1-filtered.png)  
 Electronics and *Available now* ticked: two cards.
@@ -171,7 +171,7 @@ The interface uses labelled form fields, ARIA labels and live regions (`public/i
 
 *Figure 6: Responsive layout. No sideways overflow is visible at any width. The 390 px picture shows the open form only.*
 
-The keyboard-only check was done by hand by Louai Shible in Chrome on 22 December 2026 (Table 3).
+The keyboard-only check was done by hand in Chrome on 22 December 2026 (Table 3).
 
 | Step | Result reported |
 |---|---|

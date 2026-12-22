@@ -3,8 +3,8 @@
 The API, database, restart and regression evidence is recorded automatically
 (see [`../http/api-and-database.md`](../http/api-and-database.md) and
 [`regression-runs.md`](../quality/regression-runs.md)). The checks below need a person
-at a browser. The 14 screenshots were provided by Louai Shible on 22 December
-2026 and are saved in [`screenshots/`](screenshots/). The record at the end
+at a browser. The 14 screenshots were taken in Chrome on 22 December 2026
+and are saved in [`screenshots/`](screenshots/). The record at the end
 says what each picture shows, including where a picture shows less than the
 step asks for.
 
@@ -77,11 +77,11 @@ Screenshot: `keyboard-focus-trap.png` (focus outline on the last control in the 
 
 ## Record / السجل
 
-| Check | Done by | Date | Browser | Result / notes |
+| Check | How | Date | Browser | Result / notes |
 |---|---|---|---|---|
-| A. Journey screenshots 1–10 | Screenshots provided by Louai Shible | 22 Dec 2026 | Chrome | All 10 files present. Items 3, 5, 7 and 9 show less than the step asks; see the notes below. |
-| B. Responsive 1280 / 700 / 390 | Screenshots provided by Louai Shible | 22 Dec 2026 | Chrome | Present at 1280×900, 700×900 and 390×844. No sideways overflow is visible in any of them. |
-| C. Keyboard steps 1–6 | Done by hand by Louai Shible; screenshot provided by him | 22 Dec 2026 | Chrome | Steps 1–4 and 6 passed, and step 5's Escape closed the form. Details, and the one point not reported, are below. |
+| A. Journey screenshots 1–10 | Screenshots | 22 Dec 2026 | Chrome | All 10 files present. Items 3, 5, 7 and 9 show less than the step asks; see the notes below. |
+| B. Responsive 1280 / 700 / 390 | Screenshots | 22 Dec 2026 | Chrome | Present at 1280×900, 700×900 and 390×844. No sideways overflow is visible in any of them. |
+| C. Keyboard steps 1–6 | By hand, keyboard only, with one screenshot | 22 Dec 2026 | Chrome | Steps 1–4 and 6 passed, and step 5's Escape closed the form. Details, and the one point not reported, are below. |
 
 ### What each picture shows / كل صورة بتوري إيه
 
@@ -107,8 +107,8 @@ Screenshot: `keyboard-focus-trap.png` (focus outline on the last control in the 
 
 ### Keyboard-only check by hand / فحص الكيبورد باليد
 
-Done by Louai Shible in Chrome on 22 December 2026, using the keyboard only.
-His results, step by step:
+Done by hand in Chrome on 22 December 2026, using the keyboard only.
+The results, step by step:
 
 | Step | Result reported |
 |---|---|
