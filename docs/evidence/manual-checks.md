@@ -81,7 +81,7 @@ Screenshot: `keyboard-focus-trap.png` (focus outline on the last control in the 
 |---|---|---|---|---|
 | A. Journey screenshots 1–10 | Screenshots provided by Louai Shible | 22 Dec 2026 | Chrome | All 10 files present. Items 3, 5, 7 and 9 show less than the step asks; see the notes below. |
 | B. Responsive 1280 / 700 / 390 | Screenshots provided by Louai Shible | 22 Dec 2026 | Chrome | Present at 1280×900, 700×900 and 390×844. No sideways overflow is visible in any of them. |
-| C. Keyboard steps 1–6 | Done by hand by Louai Shible; screenshot provided by him | 22 Dec 2026 | Chrome | Steps 1–4 passed and step 5's Escape closed the form; step 6 reached Approve by Tab. Details and what was not reported are below. |
+| C. Keyboard steps 1–6 | Done by hand by Louai Shible; screenshot provided by him | 22 Dec 2026 | Chrome | Steps 1–4 and 6 passed, and step 5's Escape closed the form. Details, and the one point not reported, are below. |
 
 ### What each picture shows / كل صورة بتوري إيه
 
@@ -117,9 +117,9 @@ His results, step by step:
 | 3. Focus stays in the open form | Tab does not leave the form while it is open (also shown in `keyboard-focus-trap.png`). |
 | 4. Fill and submit by keyboard | Dates and contact details filled in and sent without the mouse; the confirmation "Request #1 … is pending staff review" appeared. |
 | 5. Escape | Escape closed the form. Whether focus went back to the button that opened it was not reported. |
-| 6. Staff approval by keyboard | Reached the **Approve** button with Tab. Pressing it and the result were not reported. |
+| 6. Staff approval by keyboard | Reached the **Approve** button with Tab, pressed Enter, and the request became Approved. |
 
 اتعمل باليد على Chrome يوم 22 ديسمبر 2026 بالكيبورد بس: الترتيب منطقي، Enter
 بيفتح الفورم، Tab مش بيخرج برا الفورم وهي مفتوحة، الملء والإرسال اشتغلوا وظهر
-التأكيد، Esc قفل الفورم، والموظف وصل لزرار Approve بالـ Tab. رجوع التركيز للزرار
-بعد Esc ونتيجة الضغط على Approve ماتسجلوش.
+التأكيد، Esc قفل الفورم، والموظف وصل لزرار Approve بالـ Tab وداس Enter والطلب بقى
+Approved. رجوع التركيز للزرار بعد Esc ماتسجلش.
