@@ -2,44 +2,108 @@
 
 Course: CSE362c / CSE5531. Team: Omar Shibl (team leader, 231147),
 Ahmed Walid (220953). Repository: https://github.com/oma452/BorrowBox
+(branch `main`).
 
-## Working application
+Each section below matches one marking criterion and points to the code
+that implements it and to the evidence for it.
 
-Three journeys are implemented and documented in the README: J1 browse,
-search and filter inventory (`GET /api/items`, `GET /api/items/:id`); J2
-submit a borrowing request with server-side validation (pickup not in the
-past, return not before pickup, maximum 3 days, no overlap with approved or
-active bookings or the same student's open request); J3 staff review with
-the Pending → Approved → Picked up → Returned flow, or Pending → Rejected,
-with invalid transitions rejected by the server. Data persists in SQLite
-(`src/db.js`) across restarts; a test reopens the database and checks the
-request survives.
+| Criterion | Marks | Implementation | Evidence |
+|---|---:|---|---|
+| Working application | 2.0 | `src/app.js`, `src/db.js`, `src/validation.js` | [`evidence/api-and-database.md`](evidence/api-and-database.md), tests 1–12 in `testing-evidence.md` |
+| Interface and client behaviour | 1.0 | `public/index.html`, `public/styles.css`, `public/js/` | [`evidence/manual-checks.md`](evidence/manual-checks.md), screenshots |
+| Testing, security and diagnosis | 2.0 | `test/app.test.js`, security code in `src/app.js` | [`testing-evidence.md`](testing-evidence.md), [`evidence/regression-runs.md`](evidence/regression-runs.md) |
+| Reproducibility and report | 1.0 | README, `.env.example`, `scripts/record-evidence.mjs` | this report, the tested setup below |
 
-## Interface and client behaviour
+## Working application (2.0)
 
-Responsive layouts at 1000/700/390px breakpoints (`public/styles.css`),
-labelled form fields, ARIA labels and live regions (`public/index.html`),
-focus moved into opened forms, Escape closes the modal, and Tab focus is
-trapped inside the open modal and returned to the opener on close
-(`public/js/ui.js`, `public/js/main.js`). Client state lives in
-`public/js/state.js`; views re-render from server responses so the screen
-reflects stored state.
+Three journeys are implemented and documented in the README.
 
-## Testing, security and diagnosis
+- **J1 browse:** search and filter inventory by category and availability
+  (`GET /api/items?category=...&available=true`, `GET /api/items/:id`).
+- **J2 submit:** a borrowing request with server-side validation: pickup not
+  in the past, return not before pickup, maximum 3 days, contact details
+  required, item must exist, and no overlap with an approved or active
+  booking or with the same student's open request
+  (`src/validation.js`, `POST /api/requests` in `src/app.js`). The check and
+  the insert run in one transaction.
+- **J3 staff review:** Pending → Approved → Picked up → Returned, or
+  Pending → Rejected (`ALLOWED_TRANSITIONS` and `PATCH /api/requests/:id` in
+  `src/app.js`). Only staff may change a status; invalid transitions and
+  overlapping approvals are rejected.
+- **Persistence:** SQLite file on disk (`src/db.js`).
 
-19 automated tests (`test/app.test.js`, evidence in
-`docs/testing-evidence.md`) cover positive, negative and business-rule
-cases for all three journeys, booking conflicts, privacy (students see only
-their own requests), and configuration. Security controls: bcrypt password
-hashing, CSRF protection, server-enforced role authorization (401/403),
-parameterized SQL, HttpOnly/SameSite session cookies (Secure in production),
-and a required session secret outside development. The diagnosis procedure
-for defects with an unclear cause is documented in
-`docs/testing-evidence.md`.
+Evidence, recorded from a real run of the server
+([`evidence/api-and-database.md`](evidence/api-and-database.md)):
 
-## Reproducibility
+- J1: the filtered `GET` request and its 200 JSON response, the same records
+  read from the `items` table, and an empty result for a search with no
+  matches.
+- J2: five invalid submissions answered 400 or 404 with an error message
+  and no row created (row count before and after); the valid submission
+  answered 201 and its stored row with status `pending`; a duplicate answered
+  409; another student's overlapping request answered 409.
+- Restart: the server was stopped with SIGTERM, a request while it was down
+  was refused, and after a restart on the same database file the request was
+  still returned by the API and still in the table.
+- J3: `PATCH` answered 401 without login and 403 for a student, with the row
+  unchanged; the staff Pending filter; the stored row before and after
+  approval; the item's availability before and after; an invalid transition
+  (Approved → Returned) answered 409 with the row unchanged; Picked up and
+  Returned answered 200; the student's own list shows the final status.
 
-Node.js 22.5+, `npm install`, copy `.env.example` to `.env`, `npm start`,
-open http://localhost:3000. Demo accounts are created only in development
-mode and are listed in the README. `npm test` runs the full suite with an
-in-memory database and no external services.
+All 28 checks in that run passed. Anyone can repeat it with
+`node scripts/record-evidence.mjs`.
+
+## Interface and client behaviour (1.0)
+
+- Responsive layouts at 1000, 700 and 390 px breakpoints
+  (`public/styles.css`).
+- Labelled form fields, ARIA labels and live regions (`public/index.html`).
+- Keyboard support: focus moves into opened forms, Escape closes the modal,
+  Tab and Shift+Tab are kept inside the open modal, and focus returns to the
+  opener on close (`public/js/ui.js`, `public/js/main.js`).
+- Clear client state: search and filter selections are held in
+  `public/js/state.js` and the catalogue is queried from that state; views
+  re-render from server responses so the screen matches stored data; an
+  empty-state message appears when nothing matches.
+
+Evidence: [`evidence/manual-checks.md`](evidence/manual-checks.md) lists the
+screenshots and the manual responsive and keyboard checks, with a record
+table, and the screenshots go in `docs/evidence/screenshots/`.
+
+## Testing, security and diagnosis (2.0)
+
+- **Tests:** 19 automated tests (`test/app.test.js`) cover positive,
+  negative and business-rule cases for all three journeys, booking
+  conflicts, privacy (students see only their own requests), and
+  configuration. Details in [`testing-evidence.md`](testing-evidence.md).
+- **Security controls:** bcrypt password hashing, CSRF protection,
+  server-enforced role authorization (401/403), parameterized SQL,
+  HttpOnly/SameSite session cookies (Secure in production), rate limiting on
+  sign-in and registration, and a required session secret outside
+  development. Tests 8, 9, 13 and 15–17 (numbered as in `testing-evidence.md`) check them, and the recorded run shows
+  the 401 and 403 responses.
+- **Regression checks:** the full suite is run after every change.
+  [`evidence/regression-runs.md`](evidence/regression-runs.md) re-runs the
+  suite on every code commit on `main` and shows the two regressions it
+  exposed and the commits that fixed them.
+- **Diagnosis:** what evidence we collect when a defect's cause is unclear,
+  and how it points to the failing layer, is in
+  [`testing-evidence.md`](testing-evidence.md#diagnosing-a-defect-whose-cause-is-unclear).
+
+## Reproducibility and report (1.0)
+
+Tested setup: Node.js 22.5 or later (recorded runs used Node.js v22.24.0 on
+Linux), then:
+
+```sh
+npm install
+cp .env.example .env
+npm start            # open http://localhost:3000
+npm test             # 19 tests, in-memory database, no external services
+node scripts/record-evidence.mjs   # re-records the API/database evidence
+```
+
+Demo accounts are created only in development mode and are listed in the
+README. The final version is `main` in the repository above; the commit of
+each recorded run is written at the top of its evidence file.

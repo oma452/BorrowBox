@@ -69,12 +69,40 @@ the home page returns 200, and `GET /api/items?available=true` returns the
 18. An older database file is upgraded with the condition and contact columns.
 19. The front end is served as ES modules.
 
-## Manual checks recorded in PR #2
+## Recorded API, database and restart evidence
 
-- Server started in development mode; `/`, `/api/items?available=true`, and
-  `/api/items/1` checked successfully.
-- Note: the front end should be clicked through (browse, item details,
-  borrow form, staff status filter) before the discussion demo.
+[`evidence/api-and-database.md`](evidence/api-and-database.md) is the output
+of `node scripts/record-evidence.mjs`, which runs the real server on a fresh
+SQLite file and records each HTTP request and response with the database
+rows before and after. It covers every item the proposal promised:
+
+- J1: `GET /api/items?category=...&available=true` (200) with the same
+  records read from the `items` table, and a search with no matches.
+- J2: `POST /api/requests` answered 201 for a valid request and 400, 404 or
+  409 for invalid ones, with the row count showing nothing was saved for
+  invalid input and the new row stored as `pending`.
+- Restart: the server was stopped, was unreachable, and after a restart the
+  request was still returned by the API and still in the table.
+- J3: `PATCH /api/requests/:id` answered 200 for staff, 403 for a student and
+  401 without login; the stored status and the item's availability before
+  and after; Approved → Returned rejected with 409.
+
+The run on 22 December 2026 passed 28 of 28 checks.
+
+## Regression checks
+
+[`evidence/regression-runs.md`](evidence/regression-runs.md) records the full
+suite re-run on every code commit on `main`, including the two changes that
+broke a test and the commits that fixed them.
+
+## Manual checks
+
+- Recorded in PR #2: the server started in development mode, and `/`,
+  `/api/items?available=true` and `/api/items/1` answered successfully.
+- Browser checks (screenshots of each journey, layouts at 1280, 700 and
+  390 px, and keyboard-only use including the modal focus trap) are listed
+  in [`evidence/manual-checks.md`](evidence/manual-checks.md) with a record
+  table to fill in.
 
 ## Diagnosing a defect whose cause is unclear
 

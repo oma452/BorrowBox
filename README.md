@@ -122,5 +122,10 @@ permissions, and CSRF enforcement.
 ## Project documentation
 
 The project scope and role rules are documented in [`docs/scope.md`](docs/scope.md).
+The project report, which maps each marking criterion to the code and the
+evidence, is [`docs/report.md`](docs/report.md). Test results are in
+[`docs/testing-evidence.md`](docs/testing-evidence.md), and recorded evidence
+is in [`docs/evidence/`](docs/evidence/). To re-record the API and database
+evidence, run `node scripts/record-evidence.mjs`.
 Payments, notifications, university login, barcode scanning, and cloud hosting
 remain out of scope.
