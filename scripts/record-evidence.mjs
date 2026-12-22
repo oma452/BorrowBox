@@ -2,7 +2,7 @@
 // and a stop/restart persistence check. It starts the real server
 // (src/server.js) on a fresh temporary database in development mode, so the
 // demo accounts and seed catalogue exist, and writes what it saw to
-// docs/evidence/api-and-database.md.
+// docs/evidence/http/api-and-database.md.
 //
 // Usage: node scripts/record-evidence.mjs [output-file]
 // Requires Node.js 22.5+ and `npm install`. Nothing outside the temporary
@@ -20,7 +20,7 @@ const require = createRequire(import.meta.url);
 const { todayString } = require('../src/validation.js');
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const outFile = path.resolve(root, process.argv[2] || 'docs/evidence/api-and-database.md');
+const outFile = path.resolve(root, process.argv[2] || 'docs/evidence/http/api-and-database.md');
 const port = Number(process.env.EVIDENCE_PORT) || 3917;
 const base = `http://localhost:${port}`;
 const tmp = mkdtempSync(path.join(tmpdir(), 'borrowbox-evidence-'));

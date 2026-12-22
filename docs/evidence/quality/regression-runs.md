@@ -50,4 +50,4 @@ the kind of break the full suite is there to catch.
 In both cases the failing assertion and the HTTP status (a 400 message in
 the first, a 500 in the second) point to the layer at fault, as described in
 the diagnosis procedure in
-[`../testing-evidence.md`](../testing-evidence.md#diagnosing-a-defect-whose-cause-is-unclear).
+[`../testing-evidence.md`](../../testing-evidence.md#diagnosing-a-defect-whose-cause-is-unclear).

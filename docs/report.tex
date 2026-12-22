@@ -14,122 +14,269 @@
 \usepackage{enumitem}
 \usepackage{xcolor}
 \usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
 \usepackage[hidelinks]{hyperref}
 
-% All text and tables in black.
+% All text, diagrams and tables in black.
 \color{black}
 \captionsetup{font=small,labelfont=bf}
 \setlist{itemsep=2pt,topsep=4pt}
 \lstset{basicstyle=\ttfamily\small,columns=fullflexible,frame=single,
   rulecolor=\color{black},keepspaces=true,showstringspaces=false}
-\graphicspath{{evidence/screenshots/}}
+\graphicspath{{evidence/ui/screenshots/}}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \newcommand{\code}[1]{\texttt{#1}}
 \setlength{\emergencystretch}{3em}
 
-\title{\textbf{BorrowBox --- Project Report}\\[4pt]
-  \large Campus micro-lending service}
-\author{CSE362c / CSE5531}
-\date{22 December 2026}
-
 \begin{document}
-\maketitle
 
-\begin{center}
-\begin{tabular}{llll}
-\toprule
-Name & ID & University email & GitHub \\
-\midrule
-Omar Shibl (team leader) & 231147 & omar.mohamed190@msa.edu.eg & oma452 \\
-Ahmed Walid & 220953 & ahmed.walid5@msa.edu.eg & ahmedwalid00 \\
-\bottomrule
-\end{tabular}
+%----------------------------------------------------------------------
+\begin{titlepage}
+\centering
+\vspace*{2cm}
+{\Large Project Report\par}
+\vspace{1cm}
+{\Huge\bfseries BorrowBox\par}
+\vspace{0.3cm}
+{\Large Campus Micro-Lending Service\par}
+\vspace{1.5cm}
+{\large
+Omar Shibl, 231147, omar.mohamed190@msa.edu.eg\par
+\vspace{0.2cm}
+Ahmed Walid, 220953, ahmed.walid5@msa.edu.eg\par}
+\vspace{1.5cm}
+{\large\bfseries CSE5531/CSE362c \textbar{} Web Design Concepts \textbar{} Dr.\ Ahmed Ayoub\par}
+\vspace{0.4cm}
+{\large Department of Computer Systems Engineering, MSA University\par}
+\vspace{0.4cm}
+{\large Fall 2026\par}
+\vfill
+Repository: \url{https://github.com/oma452/BorrowBox} (branch \code{main})\par
+\end{titlepage}
 
-\vspace{6pt}
-Repository: \url{https://github.com/oma452/BorrowBox} (branch \code{main})
-\end{center}
+\tableofcontents
+\newpage
 
-\noindent Each section below matches one marking criterion and points to the
-code that implements it and to the evidence for it. Paths are relative to the
-repository root; evidence files are in \code{docs/evidence/}.
+%----------------------------------------------------------------------
+\section{Executive Summary}
+
+BorrowBox is a small web application that lets students borrow everyday
+campus items, such as chargers, adapters, calculators and lab kits, for up to
+three days, and lets staff review and track each loan. It covers the three
+required journeys end to end: a student browses and filters the catalogue
+(J1), submits a borrowing request that the server validates and stores (J2),
+and staff move the request from Pending to Approved, Picked up and Returned,
+or to Rejected (J3).
+
+The application runs locally on Node.js with an Express REST API and a SQLite
+database file, so data survives a restart. The browser interface is built
+from plain HTML, CSS and JavaScript modules, with responsive layouts and
+keyboard support. Nineteen automated tests pass, a recorded run of the real
+server passed all 28 of its HTTP and database checks, and the main security
+controls (role checks, CSRF tokens, password hashing, safe session cookies)
+are each tied to a test, a recorded response or the code that sets them up.
+All evidence is in \code{docs/evidence/}, grouped into \code{ui},
+\code{http}, \code{validation}, \code{quality} and \code{security}.
+
+%----------------------------------------------------------------------
+\section{Introduction}
+
+\subsection{Background and problem}
+
+Students often need a small item for a day or two and have no reliable way to
+find out who has one, whether it is available, or how to borrow it. Requests
+are made informally, items are promised to two people at once, and nobody
+tracks whether they come back. BorrowBox gives students one place to see what
+is available and ask for it, and gives staff one place to approve loans and
+track each item from pickup to return.
+
+\subsection{Users}
+
+\begin{itemize}
+\item \textbf{Students} browse items, submit borrowing requests and follow
+  the status of their own requests.
+\item \textbf{Staff} review requests, record pickup and return, and manage
+  the inventory.
+\end{itemize}
+
+\subsection{Scope}
+
+\textbf{Included:} item catalogue with search and filters (category,
+availability); borrowing request form with server-side validation; persistent
+storage of items and requests with create, read, update and delete
+operations; two roles (student and staff) enforced by the server; the staff
+approval, rejection, pickup and return workflow; responsive and accessible
+interface; automated tests for the validation rules and access control.
+
+\noindent\textbf{Excluded:} payments or deposits; email or SMS
+notifications; university single sign-on; barcode or QR scanning; reviews or
+ratings; cloud hosting (the application runs locally). The full scope is in
+\code{docs/scope.md}.
+
+%----------------------------------------------------------------------
+\section{System Design}
+
+\subsection{System structure}
+
+BorrowBox has three layers (Figure~\ref{fig:arch}). The browser loads one
+HTML page and a set of JavaScript ES modules that hold the interface state
+and call the API. The Express server answers JSON requests, checks the
+session and role, validates input and applies the business rules. SQLite
+stores users, items, requests and sessions in one file on disk.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw=black, thick, rounded corners=2pt, align=center,
+    minimum width=3.4cm, minimum height=1.3cm, font=\small},
+  lbl/.style={font=\footnotesize, align=center},
+  arr/.style={-{Stealth[length=2.5mm]}, thick}]
+\node[box] (ui) {\textbf{Browser}\\ \code{index.html}, CSS\\ ES modules};
+\node[box, right=2.8cm of ui] (api) {\textbf{Express REST API}\\ \code{src/app.js}\\ \code{src/validation.js}};
+\node[box, right=1.8cm of api] (db) {\textbf{SQLite file}\\ \code{src/db.js}\\ users, items,\\ requests, sessions};
+\draw[arr] ([yshift=3mm]ui.east) -- node[lbl, above]{HTTP + JSON} ([yshift=3mm]api.west);
+\draw[arr] ([yshift=-3mm]api.west) -- node[lbl, below]{status + JSON} ([yshift=-3mm]ui.east);
+\draw[arr] ([yshift=3mm]api.east) -- node[lbl, above]{SQL} ([yshift=3mm]db.west);
+\draw[arr] ([yshift=-3mm]db.west) -- node[lbl, below]{rows} ([yshift=-3mm]api.east);
+\node[lbl, below=0.8cm of api] (mw) {Inside the API: session check $\rightarrow$ role check $\rightarrow$ CSRF check\\ $\rightarrow$ validation and business rules $\rightarrow$ database transaction};
+\draw[thick, dashed] (api.south) -- (mw.north);
+\end{tikzpicture}
+\caption{Architecture: browser, Express API and SQLite database.}
+\label{fig:arch}
+\end{figure}
+
+\noindent The front-end modules each have one responsibility:
+\code{state.js} holds the single state object (user, CSRF token, items, the
+search and filter selections, current view); \code{api.js} sends requests
+and adds the CSRF header; \code{catalog.js}, \code{forms.js} and
+\code{dashboard.js} render the catalogue, the request form and the staff
+console; \code{ui.js} handles the modal, focus and messages; \code{main.js}
+wires the events. Each event updates the state, the data is fetched or
+derived from that state, and the view is rendered from it again, so the
+screen matches the stored data.
+
+\subsection{Design decisions}
+
+\begin{itemize}
+\item \textbf{Server-side validation is the authority.} The browser's date
+  fields help the user, but every rule is checked again on the server before
+  any data changes.
+\item \textbf{Built-in SQLite (\code{node:sqlite}).} One file on disk, no
+  separate database server, and data survives a restart. The overlap check
+  and the insert run in one transaction so two requests cannot both pass.
+\item \textbf{Roles enforced on the server.} The interface hides staff
+  controls from students, but \code{requireRole} on each route is what stops
+  them (401 without login, 403 for the wrong role).
+\item \textbf{Pending requests may overlap; approved ones may not.} Students
+  can ask for popular items freely; staff approval rechecks availability, so
+  only one approved or active loan can hold an item at a time.
+\item \textbf{Plain JavaScript modules, no framework.} The state, event and
+  rendering flow stays visible and easy to explain.
+\end{itemize}
+
+\subsection{API and validation}
 
 \begin{table}[H]
 \centering
 \small
-\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.3cm} r Y Y}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.1cm} >{\raggedright\arraybackslash}p{5.0cm} l Y}
 \toprule
-Criterion & Marks & Implementation & Evidence \\
+Method & Route & Who & Purpose \\
 \midrule
-Working application & 2.0 &
-  \code{src/app.js}, \code{src/db.js}, \code{src/validation.js} &
-  \code{api-and-database.md}; tests 1--12 in \code{testing-evidence.md};
-  journey screenshots \\
-Interface and client behaviour & 1.0 &
-  \code{public/index.html}, \code{public/styles.css}, \code{public/js/} &
-  \code{manual-checks.md}; 14 screenshots in \code{screenshots/} \\
-Testing, security and diagnosis & 2.0 &
-  \code{test/app.test.js}, security code in \code{src/app.js} &
-  \code{testing-evidence.md}, \code{test-run.txt}, \code{regression-runs.md} \\
-Reproducibility and report & 1.0 &
-  README, \code{.env.example}, \code{scripts/record-evidence.mjs} &
-  this report, the tested setup in Section~\ref{sec:repro} \\
+GET & \code{/api/auth/csrf} & anyone & CSRF token for the session \\
+POST & \code{/api/auth/register}, \code{/api/auth/login}, \code{/api/auth/logout} & anyone & Account and session; sign-in and registration are rate limited \\
+GET & \code{/api/items} & anyone & J1: list, search, filter by category and availability \\
+GET & \code{/api/items/:id} & anyone & J1: item details and booked dates \\
+GET, POST, PATCH, DELETE & \code{/api/staff/items}, \code{/api/items}, \code{/api/items/:id} & staff & Inventory management, including inactive items \\
+GET & \code{/api/requests} & signed in & Own requests (student), or all filtered by status (staff) \\
+POST & \code{/api/requests} & student & J2: submit a borrowing request \\
+PATCH & \code{/api/requests/:id} & staff & J3: change a request's status \\
 \bottomrule
 \end{tabularx}
-\caption{Marking criteria, implementation and evidence.}
+\caption{Main API routes (\code{src/app.js}).}
+\label{tab:routes}
 \end{table}
 
+\noindent The server answers a rejected request with a status code and an
+error code in the JSON body: 400 \code{VALIDATION\_ERROR} (return before
+pickup, longer than 3 days, pickup in the past, missing contact details), 404
+\code{ITEM\_UNAVAILABLE}, 409 \code{DUPLICATE\_REQUEST},
+\code{BOOKING\_CONFLICT} or \code{INVALID\_TRANSITION}, 401 when not signed
+in and 403 for the wrong role. Each rule and the test that checks it are
+listed in \code{docs/evidence/validation/README.md}.
+
+\subsection{Data model and request status flow}
+
+\begin{itemize}
+\item \textbf{users}: name, email (unique), bcrypt password hash, role
+  (\code{student} or \code{staff}).
+\item \textbf{items}: name (unique), category, description, location,
+  condition, active flag.
+\item \textbf{requests}: student, item, pickup and return dates (the
+  database also checks return $\geq$ pickup), contact details, status, staff
+  note, timestamps.
+\item \textbf{sessions}: session data with an expiry time; expired sessions
+  are pruned.
+\end{itemize}
+
+\noindent The catalogue seed, and demo accounts in development mode only,
+are created by \code{src/db.js} on first start, so a fresh checkout
+reproduces the same data. Figure~\ref{fig:flow} shows the allowed status
+changes (\code{ALLOWED\_TRANSITIONS} in \code{src/app.js}); any other change
+is answered with 409.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  st/.style={draw=black, thick, rounded corners=8pt, minimum width=2.2cm,
+    minimum height=0.8cm, font=\small},
+  arr/.style={-{Stealth[length=2.5mm]}, thick}]
+\node[st] (p) {Pending};
+\node[st, right=1.3cm of p] (a) {Approved};
+\node[st, right=1.3cm of a] (u) {Picked up};
+\node[st, right=1.3cm of u] (r) {Returned};
+\node[st, below=0.9cm of p] (x) {Rejected};
+\draw[arr] (p) -- node[above, font=\footnotesize]{staff} (a);
+\draw[arr] (a) -- node[above, font=\footnotesize]{staff} (u);
+\draw[arr] (u) -- node[above, font=\footnotesize]{staff} (r);
+\draw[arr] (p) -- node[right, font=\footnotesize]{staff} (x);
+\end{tikzpicture}
+\caption{Request status flow. A new request always starts as Pending.}
+\label{fig:flow}
+\end{figure}
+
 %----------------------------------------------------------------------
-\section{Working application (2.0)}
+\section{Results and Discussion}
 
-Three journeys are implemented and documented in the README.
+\subsection{Complete journeys: recorded HTTP and database evidence}
 
-\begin{itemize}
-\item \textbf{J1 browse:} search and filter inventory by category and
-  availability (\code{GET /api/items} with the \code{category} and \code{available=true} query parameters, and
-  \code{GET /api/items/:id}).
-\item \textbf{J2 submit:} a borrowing request with server-side validation:
-  pickup not in the past, return not before pickup, maximum 3 days, contact
-  details required, item must exist, and no overlap with an approved or
-  active booking or with the same student's open request
-  (\code{src/validation.js}, \code{POST /api/requests} in \code{src/app.js}).
-  The check and the insert run in one transaction.
-\item \textbf{J3 staff review:} Pending $\rightarrow$ Approved $\rightarrow$
-  Picked up $\rightarrow$ Returned, or Pending $\rightarrow$ Rejected
-  (\code{ALLOWED\_TRANSITIONS} and \code{PATCH /api/requests/:id} in
-  \code{src/app.js}). Only staff may change a status; invalid transitions and
-  overlapping approvals are rejected.
-\item \textbf{Persistence:} SQLite file on disk (\code{src/db.js}).
-\end{itemize}
-
-\subsection{Recorded API and database evidence}
-
-The evidence below was recorded from a real run of the server against a
-fresh database file (\code{docs/evidence/api-and-database.md}, commit
-\code{146b395}, 22 December 2026). It contains each request and response in
-full, with the database rows before and after.
-
-\begin{itemize}
-\item J1: the filtered \code{GET} request and its 200 JSON response, the same
-  records read from the \code{items} table, and an empty result for a search
-  with no matches.
-\item J2: five invalid submissions answered 400 or 404 with an error message
-  and no row created (row count before and after); the valid submission
-  answered 201 and its stored row with status \code{pending}; a duplicate
-  answered 409; another student's overlapping request answered 409.
-\item Restart: the server was stopped with SIGTERM, a request while it was
-  down was refused, and after a restart on the same database file the request
-  was still returned by the API and still in the table.
-\item J3: \code{PATCH} answered 401 without login and 403 for a student, with
-  the row unchanged; the staff Pending filter; the stored row before and after
-  approval; the item's availability before and after; an invalid transition
-  (Approved $\rightarrow$ Returned) answered 409 with the row unchanged;
-  Picked up and Returned answered 200; the student's own list shows the final
-  status.
-\end{itemize}
-
-\noindent All 28 checks in that run passed. Anyone can repeat it with
-\code{node scripts/record-evidence.mjs}. Table~\ref{tab:api} lists the checks
+To show each journey from browser action to stored data and back, a
+recording script is used (\code{scripts/record-evidence.mjs}). It starts the real server on a fresh
+database file, sends the same requests the browser sends, and reads the
+database rows directly before and after. It was run at commit \code{146b395}
+on 22 December 2026, and all 28 checks passed. Its output is saved as\\
+\code{docs/evidence/http/api-and-database.md}. Table~\ref{tab:api} lists the checks
 that test an HTTP status code.
+
+\begin{itemize}
+\item \textbf{J1:} the filtered \code{GET} request and its 200 JSON
+  response, the same records read from the \code{items} table, and an empty
+  result for a search with no matches.
+\item \textbf{J2:} five invalid submissions answered 400 or 404 with an
+  error message, and the row count shows nothing was saved; the valid
+  submission answered 201 and its stored row has status \code{pending}; a
+  duplicate answered 409; another student's overlapping request answered 409.
+  A 201 alone does not prove the result, so the stored row is checked too.
+\item \textbf{Restart:} the server was stopped, a request while it was down
+  was refused, and after a restart on the same file the request was still
+  returned by the API and still in the table.
+\item \textbf{J3:} \code{PATCH} answered 401 without login and 403 for a
+  student, with the row unchanged; the stored row and the item's availability
+  before and after approval; Approved $\rightarrow$ Returned answered 409 with
+  the row unchanged; Picked up and Returned answered 200; the student's own
+  list shows the final status.
+\end{itemize}
 
 \begin{table}[H]
 \centering
@@ -154,17 +301,17 @@ J3 & Picked up & 200 & 200 & Pass \\
 J3 & Returned & 200 & 200 & Pass \\
 \bottomrule
 \end{tabularx}
-\caption{Status-code checks from the recorded run (\code{api-and-database.md}).
-The other checks in that run cover stored rows, availability and the restart.}
+\caption{Status-code checks from the recorded run. The other checks in that
+run cover stored rows, availability and the restart.}
 \label{tab:api}
 \end{table}
 
 \subsection{The journeys in the browser}
 
-The screenshots in Figures~\ref{fig:j1}--\ref{fig:j3} were provided by Louai
-Shible on 22 December 2026 and taken in Chrome. The record in
-\code{manual-checks.md} says what each of the 14 screenshots shows, including
-where one shows less than its step asks; in those cases the recorded run above
+The screenshots in Figures~\ref{fig:j1}--\ref{fig:j3} were provided by
+Louai Shible on 22 December 2026 and taken in Chrome. The record in
+\code{docs/evidence/ui/manual-checks.md} says what each of the 14 screenshots
+shows; where a picture shows less than its step asks, the recorded run above
 holds the rest.
 
 \begin{figure}[H]
@@ -196,7 +343,7 @@ holds the rest.
 \begin{subfigure}[t]{0.49\textwidth}
   \includegraphics[width=\linewidth]{j2-after-restart.png}
   \caption{\emph{My requests} still shows request \#1. The picture cannot
-  show the restart itself; that is recorded in \code{api-and-database.md}.}
+  show the restart itself; that is in the recorded run.}
 \end{subfigure}
 \caption{J2 submit a borrowing request.}
 \label{fig:j2}
@@ -216,25 +363,14 @@ holds the rest.
 \label{fig:j3}
 \end{figure}
 
-%----------------------------------------------------------------------
-\section{Interface and client behaviour (1.0)}
+\subsection{Interface, accessibility and compatibility}
 
-\begin{itemize}
-\item Responsive layouts at 1000, 700 and 390\,px breakpoints
-  (\code{public/styles.css}).
-\item Labelled form fields, ARIA labels and live regions
-  (\code{public/index.html}).
-\item Keyboard support: focus moves into opened forms, Escape closes the
-  modal, Tab and Shift+Tab are kept inside the open modal, and focus returns
-  to the opener on close (\code{public/js/ui.js}, \code{public/js/main.js}).
-\item Clear client state: search and filter selections are held in
-  \code{public/js/state.js} and the catalogue is queried from that state;
-  views re-render from server responses so the screen matches stored data; an
-  empty-state message appears when nothing matches
-  (Figure~\ref{fig:j1}).
-\end{itemize}
-
-\subsection{Layout at three widths}
+The interface uses labelled form fields, ARIA labels and live regions
+(\code{public/index.html}), responsive layouts with breakpoints at 1000, 700
+and 390\,px (\code{public/styles.css}), and keyboard support: focus moves
+into an opened form, Tab and Shift+Tab stay inside the open modal, Escape
+closes it, and focus returns to the opener (\code{public/js/ui.js},
+\code{public/js/main.js}). Figure~\ref{fig:layout} shows the three widths.
 
 \begin{figure}[H]
 \centering
@@ -244,22 +380,19 @@ holds the rest.
 \end{subfigure}\hfill
 \begin{subfigure}[b]{0.27\textwidth}
   \includegraphics[width=\linewidth]{layout-700.png}
-  \caption{700\,px: navigation under the logo, filters above the grid.}
+  \caption{700\,px: navigation under the logo.}
 \end{subfigure}\hfill
 \begin{subfigure}[b]{0.18\textwidth}
   \includegraphics[width=\linewidth]{layout-390.png}
-  \caption{390\,px: the borrow form fits the screen.}
+  \caption{390\,px: the borrow form fits.}
 \end{subfigure}
 \caption{Responsive layout. No sideways overflow is visible at any width.
-The 390\,px picture shows the open form only, not the catalogue.}
+The 390\,px picture shows the open form only.}
 \label{fig:layout}
 \end{figure}
 
-\subsection{Keyboard-only check}
-
-The keyboard-only check was done by hand by Louai Shible in Chrome on
-22 December 2026, without the mouse. Table~\ref{tab:kbd} gives his results;
-Figure~\ref{fig:kbd} shows the focus kept inside the open form.
+\noindent The keyboard-only check was done by hand by Louai Shible in Chrome
+on 22 December 2026 (Table~\ref{tab:kbd}).
 
 \begin{table}[H]
 \centering
@@ -273,7 +406,7 @@ Step & Result reported \\
 2. Open the form with Enter & Reached \emph{Request item} with Tab and opened
   the form with Enter. \\
 3. Focus stays in the open form & Tab does not leave the form while it is
-  open. \\
+  open (Figure~\ref{fig:kbd}). \\
 4. Fill and submit by keyboard & Dates and contact details filled in and sent
   without the mouse; the confirmation appeared. \\
 5. Escape & Escape closed the form. Whether focus went back to the opening
@@ -282,81 +415,238 @@ Step & Result reported \\
   Enter, and the request became Approved. \\
 \bottomrule
 \end{tabularx}
-\caption{Keyboard-only check (\code{manual-checks.md}).}
+\caption{Keyboard-only check (\code{docs/evidence/ui/manual-checks.md}).}
 \label{tab:kbd}
 \end{table}
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.6\textwidth]{keyboard-focus-trap.png}
-\caption{Open borrow form with the focus outline on its last control,
-\emph{Send borrowing request}.}
+\includegraphics[width=0.55\textwidth]{keyboard-focus-trap.png}
+\caption{Open borrow form with the focus outline on its last control.}
 \label{fig:kbd}
 \end{figure}
 
-%----------------------------------------------------------------------
-\section{Testing, security and diagnosis (2.0)}
+\subsection{Quality: tests and regression checks}
+
+Nineteen automated tests (\code{test/app.test.js}, Node.js test runner with
+Supertest and an in-memory database) cover positive, negative and
+business-rule cases for all three journeys, booking conflicts, privacy
+(students see only their own requests), persistence across a restart, and
+configuration. The latest run, on 22 December 2026 at commit \code{146b395}
+(Node.js v22.24.0, Linux), passed 19 of 19
+(\code{docs/evidence/quality/test-run.txt}). The full suite is the
+regression check: it was re-run on every code commit on \code{main}
+(\code{docs/evidence/quality/regression-runs.md}), which shows two changes
+that broke a test and the commits that fixed them. The test list is in
+\code{docs/testing-evidence.md}.
+
+\subsection{Security: threats, controls and verification}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.6cm} Y Y}
+\toprule
+Threat & Control & Verified by \\
+\midrule
+Student changes a status or the inventory & Server role checks
+  (\code{requireRole}) on every write route & Tests 8, 9, 13; recorded 401 and
+  403 with the row unchanged \\
+Cross-site request forgery & Per-session token in the \code{x-csrf-token}
+  header & Test 13: a write without it is rejected \\
+Stolen or guessed passwords & bcrypt hashes; 20 sign-in attempts per
+  15 minutes & Configured in \code{src/app.js}; no dedicated test \\
+SQL injection & Parameterized statements only & Code review \\
+Session theft & HttpOnly, SameSite=Lax cookies, Secure in production;
+  expired sessions pruned & Test 17 (pruning) \\
+Default secrets in production & Server refuses to start without a session
+  secret; demo accounts only in development & Tests 15, 16 \\
+Students seeing others' data & Own requests only; item details without
+  student details & Tests 2, 3 \\
+\bottomrule
+\end{tabularx}
+\caption{Security controls (\code{docs/evidence/security/README.md}). Test
+numbers as in \code{docs/testing-evidence.md}.}
+\label{tab:sec}
+\end{table}
+
+\noindent No secrets are committed: \code{.env} is ignored, and
+\code{.env.example} holds empty placeholders.
+
+\subsection{Diagnosis with insufficient initial evidence}
+
+\textbf{The case.} When the catalogue seed gained an item named
+\emph{Lab Coat} (commit \code{f46003b}), the item-condition test started to
+fail: \code{POST /api/items} answered 500 where the test expected 201. The
+regression record shows the same single failure on that commit and the three
+after it (\code{05f29a7}, \code{8a91a62}, \code{5a4bcf5}).
+
+\textbf{Why the first evidence was not enough.} A 500 says only that the
+server or the database failed, not which, and the latest commits had changed
+only the front end. The failing assertion alone could not identify the root
+cause.
+
+\textbf{Further evidence needed, and what it showed.} (1) Which commit first
+fails: the re-run on every commit shows the suite passing at \code{702b19b}
+and failing from \code{f46003b}, so the cause is that commit's seed change.
+(2) The server's error for that request and the database state: the test
+inserts an item with the same name as the new seed item, and the
+\code{UNIQUE} constraint on \code{items.name} rejects it, which the server
+reports as 500. Renaming the seed to \emph{Lab Coat (Size M)} in
+\code{34000b4} brought the suite back to 19/19.
+
+\textbf{General procedure.} When a defect's cause is unclear we collect,
+before any fix: exact reproduction steps and the role used; expected versus
+actual behaviour with the HTTP status and response body; whether it is
+deterministic and on which data; server logs and the affected database rows;
+and whether the automated suite also fails. A 4xx with a validation message
+points to input or a business rule, a 401/403 to session or role handling, a
+5xx to server or database code, and a correct API response with a wrong
+screen to client state or rendering. Only then do we write a regression
+test, fix the cause and re-run the full suite.
+
+\subsection{Limitations and open defects}
 
 \begin{itemize}
-\item \textbf{Tests:} 19 automated tests (\code{test/app.test.js}) cover
-  positive, negative and business-rule cases for all three journeys, booking
-  conflicts, privacy (students see only their own requests), and
-  configuration. The latest run, on 22 December 2026 at commit \code{146b395}
-  (Node.js v22.24.0, Linux), passed 19 of 19; the full output is in
-  \code{docs/evidence/test-run.txt}. Details are in
-  \code{docs/testing-evidence.md}.
-\item \textbf{Security controls:} bcrypt password hashing, CSRF protection,
-  server-enforced role authorization (401/403), parameterized SQL,
-  HttpOnly/SameSite session cookies (Secure in production), rate limiting on
-  sign-in and registration, and a required session secret outside
-  development. Tests 8, 9, 13 and 15--17 (numbered as in
-  \code{testing-evidence.md}) check them, and the recorded run shows the 401
-  and 403 responses (Table~\ref{tab:api}).
-\item \textbf{Regression checks:} the full suite is run after every change.
-  The file \code{regression-runs.md} (in \code{docs/evidence/}) re-runs the suite on every code
-  commit on \code{main} and shows the two regressions it exposed and the
-  commits that fixed them.
+\item The application runs locally only; there is no hosting, no
+  notifications and no university sign-in (all outside the agreed scope).
+\item SQLite with one server process suits one campus office, not several
+  servers sharing a database. Node.js reports \code{node:sqlite} as
+  experimental.
+\item Password hashing and the sign-in rate limit are configured but have no
+  dedicated automated test.
+\item Five of the fourteen screenshots show only part of their step; the
+  recorded run covers the rest. Whether focus returns to the opening button
+  after Escape was not reported in the keyboard check.
+\item \textbf{Open defect:} the invalid-transition message reads
+  ``A approved request cannot be changed to returned.'' The article is wrong
+  for statuses that start with a vowel. Next action: choose the article from
+  the status and re-record the evidence.
 \end{itemize}
 
-\subsection{Diagnosing a defect whose cause is unclear}
+\subsection{Reproducing the results}
 
-When a defect is reported but its cause is not clear, we do not guess a fix.
-The evidence needed first is:
-\begin{enumerate}
-\item exact reproduction steps and the account role used;
-\item expected versus actual behaviour, with the HTTP status and response
-  body from the failing request;
-\item whether the failure is deterministic or intermittent, and on which data
-  (item, dates, request status);
-\item server logs around the timestamp and the database state for the
-  affected rows;
-\item whether the same steps fail in the automated suite (\code{npm test}) or
-  only in the browser.
-\end{enumerate}
-That evidence separates the layers: a 4xx with a validation message points to
-client input or a business rule, a 401/403 points to session or role
-handling, a 5xx points to server or database code, and a correct API response
-with a wrong screen points to client state or rendering. Only after the
-failing layer is identified do we write a regression test that reproduces the
-defect, fix the cause, and rerun the full suite to check nothing else broke.
-
-%----------------------------------------------------------------------
-\section{Reproducibility and report (1.0)}
-\label{sec:repro}
-
-Tested setup: Node.js 22.5 or later (recorded runs used Node.js v22.24.0 on
-Linux), then:
+Tested setup: Node.js 22.5 or later (recorded runs used v22.24.0 on Linux).
 
 \begin{lstlisting}
 npm install
 cp .env.example .env
 npm start            # open http://localhost:3000
 npm test             # 19 tests, in-memory database, no external services
-node scripts/record-evidence.mjs   # re-records the API/database evidence
+node scripts/record-evidence.mjs   # re-records the HTTP/database evidence
 \end{lstlisting}
 
-\noindent Demo accounts are created only in development mode and are listed in the
-README. The final version is \code{main} in the repository above; the commit
-of each recorded run is written at the top of its evidence file.
+\noindent Demo accounts are created only in development mode and are listed
+in the README. The final version is the Git tag \code{v1.0-final}; its commit
+hash is recorded in \code{SUBMISSION.md}.
+
+%----------------------------------------------------------------------
+\section{Conclusion}
+
+BorrowBox delivers the three required journeys as one working system: the
+browser sends a request, the server checks the role and validates the input,
+the result is stored in SQLite and survives a restart, and the interface
+shows the stored state. The evidence goes beyond status codes: the recorded
+run checks the stored rows, the tests cover the business rules and the
+security controls, and the regression record shows the suite catching real
+breaks. The project gives a campus a simple, traceable way to lend small
+items without double-booking them.
+
+%----------------------------------------------------------------------
+\section{Future Work}
+
+\begin{itemize}
+\item Email or in-app notifications when a request is approved, rejected or
+  due back.
+\item Sign-in with the university account instead of separate passwords.
+\item Barcode or QR scanning at pickup and return.
+\item An Arabic interface alongside English.
+\item Hosting behind HTTPS, with a database suited to several servers.
+\item Tests for the rate limit and for focus returning after Escape.
+\end{itemize}
+
+%----------------------------------------------------------------------
+\section{Challenges and Solutions}
+
+\begin{itemize}
+\item \textbf{Two requests for the same item and dates at once.} Solved by
+  running the overlap check and the insert in one transaction, and by
+  rechecking availability when staff approve.
+\item \textbf{Dates that pass.} Fixed test dates would fail once they were in
+  the past, so the tests build their dates from the day they run.
+\item \textbf{A wording change broke a test} (\code{877e047}). The server
+  was right; the test still expected the old message. The assertion was
+  updated in \code{30c5a19}.
+\item \textbf{A seed item clashed with a test item} (\code{f46003b}). Found
+  through the regression record and fixed in \code{34000b4}, as described in
+  the diagnosis case.
+\item \textbf{Keeping the screen in step with the filters.} The search and
+  filter selections were moved into the state object, and the catalogue is
+  queried from that state (\code{05f29a7}, \code{8a91a62}, \code{5a4bcf5}).
+\item \textbf{Keyboard users could tab out of the open form.} A focus trap
+  keeps Tab inside the modal and Escape closes it (\code{ade0a0d}).
+\item \textbf{Older database files.} New columns (item condition, contact
+  details) are added when missing, so an older file is upgraded on start
+  (test 18).
+\end{itemize}
+
+%----------------------------------------------------------------------
+\section{Recommendations}
+
+\begin{itemize}
+\item Start with one lab or one service desk and a small catalogue, then add
+  items as staff get used to the approval flow.
+\item Before real use, set \code{NODE\_ENV=production}, a strong
+  \code{BORROWBOX\_SESSION\_SECRET} and the staff account variables in
+  \code{.env}; the server refuses to start without the secret.
+\item Run it behind an HTTPS reverse proxy with \code{TRUST\_PROXY=1} so
+  session cookies are sent only over HTTPS.
+\item Back up the SQLite file regularly; it holds all items, requests and
+  accounts.
+\item Keep the three-day limit for high-demand items such as chargers, and
+  review it with staff after the first term.
+\end{itemize}
+
+%----------------------------------------------------------------------
+\section{Defense Responsibilities}
+
+The table below sets out what each member will demonstrate and explain in
+the individual assessment. It divides the presentation equally between the
+two members; it is not a statement of who wrote which code. Each member
+follows one or two complete journeys from the browser to the database and
+back, and both are prepared to answer questions on any part of the system.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.2cm} Y}
+\toprule
+Member & Will demonstrate and explain \\
+\midrule
+Ahmed Walid (220953) &
+\begin{itemize}[leftmargin=*,nosep]
+\item J1 browse, search and filter end to end: the browser event, the
+  \code{GET /api/items} request, the SQL query, the JSON response and the
+  rendered cards.
+\item The front-end modules and the single state object.
+\item The responsive layout and keyboard and accessibility support.
+\item The diagnosis case and the general diagnosis procedure.
+\end{itemize} \\
+\midrule
+Omar Shibl (231147) &
+\begin{itemize}[leftmargin=*,nosep]
+\item J2 submit a request end to end: server validation, the booking rules
+  and the transaction that stores the row.
+\item J3 staff review: the allowed status changes and the role checks
+  (401 and 403).
+\item SQLite persistence and the restart check.
+\item The security controls and the tests that verify them.
+\end{itemize} \\
+\bottomrule
+\end{tabularx}
+\caption{Defense responsibilities. The demo script
+(\code{docs/demo-script.md}) and the slides follow the same split.}
+\label{tab:defense}
+\end{table}
 
 \end{document}

@@ -24,7 +24,7 @@ the suite does not expire.
 Latest run: **19 tests passed, 0 failed**, executed on 22 December 2026
 against `main` at commit `146b395` (Node.js v22.24.0, Linux), after
 `npm ci`. The full output is in
-[`evidence/test-run.txt`](evidence/test-run.txt).
+[`evidence/quality/test-run.txt`](evidence/quality/test-run.txt).
 The previous run, on 18 December 2026 against commit `34000b4` (Node 24),
 also passed 19/19.
 An earlier run documented in pull request #2 (11 December 2026, Node 22)
@@ -75,7 +75,7 @@ the home page returns 200, and `GET /api/items?available=true` returns the
 
 ## Recorded API, database and restart evidence
 
-[`evidence/api-and-database.md`](evidence/api-and-database.md) is the output
+[`evidence/http/api-and-database.md`](evidence/http/api-and-database.md) is the output
 of `node scripts/record-evidence.mjs`, which runs the real server on a fresh
 SQLite file and records each HTTP request and response with the database
 rows before and after. It covers every item the proposal promised:
@@ -95,7 +95,7 @@ The run on 22 December 2026 passed 28 of 28 checks.
 
 ## Regression checks
 
-[`evidence/regression-runs.md`](evidence/regression-runs.md) records the full
+[`evidence/quality/regression-runs.md`](evidence/quality/regression-runs.md) records the full
 suite re-run on every code commit on `main`, including the two changes that
 broke a test and the commits that fixed them.
 
@@ -105,8 +105,8 @@ broke a test and the commits that fixed them.
   `/api/items?available=true` and `/api/items/1` answered successfully.
 - Browser checks: 14 screenshots provided on 22 December 2026 (each
   journey, layouts at 1280, 700 and 390 px, and the modal focus trap) are in
-  [`evidence/screenshots/`](evidence/screenshots/). The record in
-  [`evidence/manual-checks.md`](evidence/manual-checks.md) says what each
+  [`evidence/ui/screenshots/`](evidence/ui/screenshots/). The record in
+  [`evidence/ui/manual-checks.md`](evidence/ui/manual-checks.md) says what each
   shows; four journey pictures show less than their step and point to the
   recorded API run. The keyboard-only check was done by hand in Chrome on
   22 December 2026 and its results are recorded there.

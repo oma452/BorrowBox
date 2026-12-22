@@ -1,8 +1,8 @@
 # BorrowBox — Manual browser checks and screenshots
 
 The API, database, restart and regression evidence is recorded automatically
-(see [`api-and-database.md`](api-and-database.md) and
-[`regression-runs.md`](regression-runs.md)). The checks below need a person
+(see [`../http/api-and-database.md`](../http/api-and-database.md) and
+[`regression-runs.md`](../quality/regression-runs.md)). The checks below need a person
 at a browser. The 14 screenshots were provided by Louai Shible on 22 December
 2026 and are saved in [`screenshots/`](screenshots/). The record at the end
 says what each picture shows, including where a picture shows less than the
@@ -89,13 +89,13 @@ Screenshot: `keyboard-focus-trap.png` (focus outline on the last control in the 
 |---|---|---|
 | [`j1-filtered.png`](screenshots/j1-filtered.png) | Electronics and Available now ticked; two cards (HDMI Adapter Kit, USB-C Charger). | Yes |
 | [`j1-empty.png`](screenshots/j1-empty.png) | Search `no-such-item-xyz`; the "No items found" message. | Yes |
-| [`j1-network.png`](screenshots/j1-network.png) | A panel listing `GET /api/items?category=Electronics&available=true`, status 200, type fetch. | Partly. It is not the browser's DevTools Network tab and it does not show the JSON body. The request and its full JSON response are recorded in [`api-and-database.md`](api-and-database.md) (J1). |
+| [`j1-network.png`](screenshots/j1-network.png) | A panel listing `GET /api/items?category=Electronics&available=true`, status 200, type fetch. | Partly. It is not the browser's DevTools Network tab and it does not show the JSON body. The request and its full JSON response are recorded in [`../http/api-and-database.md`](../http/api-and-database.md) (J1). |
 | [`j2-form.png`](screenshots/j2-form.png) | Signed in as the student; the labelled borrow form filled in for HDMI Adapter Kit. | Yes |
-| [`j2-invalid.png`](screenshots/j2-invalid.png) | Return date 12/22 before pickup 12/23; the browser's own date check stops the form ("Value must be 12/23/2026 or later"). | Partly. This is the browser-side check. The server's own rejection (400 VALIDATION_ERROR, no row created) is recorded in [`api-and-database.md`](api-and-database.md) (J2). |
+| [`j2-invalid.png`](screenshots/j2-invalid.png) | Return date 12/22 before pickup 12/23; the browser's own date check stops the form ("Value must be 12/23/2026 or later"). | Partly. This is the browser-side check. The server's own rejection (400 VALIDATION_ERROR, no row created) is recorded in [`../http/api-and-database.md`](../http/api-and-database.md) (J2). |
 | [`j2-confirmation.png`](screenshots/j2-confirmation.png) | Message "Request #1 for HDMI Adapter Kit is pending staff review." | Yes |
-| [`j2-after-restart.png`](screenshots/j2-after-restart.png) | My requests showing request #1, Pending. | Partly. The picture cannot show that the server was restarted before it was taken. The stop, refused connection, restart and the request still being there are recorded in [`api-and-database.md`](api-and-database.md) (J2). |
+| [`j2-after-restart.png`](screenshots/j2-after-restart.png) | My requests showing request #1, Pending. | Partly. The picture cannot show that the server was restarted before it was taken. The stop, refused connection, restart and the request still being there are recorded in [`../http/api-and-database.md`](../http/api-and-database.md) (J2). |
 | [`j3-pending-filter.png`](screenshots/j3-pending-filter.png) | Staff console, Borrowing requests filtered by Pending, request #1. | Yes |
-| [`j3-approved.png`](screenshots/j3-approved.png) | After Approve: message "Request approved." and the Pending list now empty. | Partly. It shows the request left the Pending list, not the new status badge. The new status shows in `j3-student-view.png`, and the before/after rows are in [`api-and-database.md`](api-and-database.md) (J3). |
+| [`j3-approved.png`](screenshots/j3-approved.png) | After Approve: message "Request approved." and the Pending list now empty. | Partly. It shows the request left the Pending list, not the new status badge. The new status shows in `j3-student-view.png`, and the before/after rows are in [`../http/api-and-database.md`](../http/api-and-database.md) (J3). |
 | [`j3-student-view.png`](screenshots/j3-student-view.png) | Student's My requests showing request #1, Approved. | Yes |
 | [`layout-1280.png`](screenshots/layout-1280.png) | Desktop layout at 1280 px: header, hero, filters beside a three-column grid. | Yes |
 | [`layout-700.png`](screenshots/layout-700.png) | 700 px: navigation moves under the logo, hero stacks, filters move above the grid. | Yes |
@@ -103,7 +103,7 @@ Screenshot: `keyboard-focus-trap.png` (focus outline on the last control in the 
 | [`keyboard-focus-trap.png`](screenshots/keyboard-focus-trap.png) | Open borrow form with the focus outline on Send borrowing request. | Yes, for step 3 only. |
 
 الصور اللي مكتوب قدامها Partly ناقص فيها حاجة، والحاجة الناقصة متسجلة في
-`api-and-database.md`.
+`../http/api-and-database.md`.
 
 ### Keyboard-only check by hand / فحص الكيبورد باليد
 

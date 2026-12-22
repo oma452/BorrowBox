@@ -1,0 +1,287 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+
+% Plain theme, all text black.
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{normal text}{fg=black,bg=white}
+\setbeamercolor{structure}{fg=black}
+\setbeamercolor{frametitle}{fg=black}
+\setbeamercolor{title}{fg=black}
+\setbeamercolor{item}{fg=black}
+\setbeamerfont{frametitle}{series=\bfseries}
+\setbeamertemplate{itemize items}[circle]
+\setbeamertemplate{footline}{%
+  \hbox to \paperwidth{\hspace{1em}\scriptsize\insertshortauthor\hfill\insertpresenter\hfill
+  \insertframenumber/\inserttotalframenumber\hspace{1em}}\vspace{0.6em}}
+\newcommand{\presenter}{}
+\newcommand{\insertpresenter}{\presenter}
+\newcommand{\setpresenter}[1]{\renewcommand{\presenter}{Presenter: #1}}
+\newcommand{\code}[1]{\texttt{#1}}
+\graphicspath{{evidence/ui/screenshots/}}
+
+\title{BorrowBox}
+\subtitle{Campus Micro-Lending Service}
+\author[BorrowBox, CSE362c]{Omar Shibl (231147) \and Ahmed Walid (220953)}
+\institute{CSE5531/CSE362c \textbar{} Web Design Concepts \textbar{} Dr.\ Ahmed Ayoub\\
+Department of Computer Systems Engineering, MSA University}
+\date{Fall 2026}
+
+\begin{document}
+
+\begin{frame}[plain]
+\titlepage
+\end{frame}
+
+%----------------------------------------------------------------------
+\setpresenter{Ahmed Walid}
+\begin{frame}{The problem and our scope}
+\textbf{Problem:} students need a charger or a lab kit for a day or two, with
+no reliable way to see what is free, ask for it, or track whether it comes
+back.
+
+\vspace{0.6em}
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\textbf{Included}
+\begin{itemize}\small
+\item Catalogue with search and filters
+\item Borrow requests, checked by the server
+\item Student and staff roles
+\item Approve, pick up, return, reject
+\item Data kept in SQLite across restarts
+\item Responsive and keyboard friendly
+\end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+\textbf{Not included}
+\begin{itemize}\small
+\item Payments or deposits
+\item Email or SMS notifications
+\item University single sign-on
+\item Barcode or QR scanning
+\item Cloud hosting (runs locally)
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Architecture}
+\centering
+\resizebox{\textwidth}{!}{\begin{tikzpicture}[
+  box/.style={draw=black, thick, rounded corners=2pt, align=center,
+    minimum width=3.4cm, minimum height=1.3cm, font=\small},
+  lbl/.style={font=\footnotesize, align=center},
+  arr/.style={-{Stealth[length=2.5mm]}, thick}]
+\node[box] (ui) {\textbf{Browser}\\ \code{index.html}, CSS\\ ES modules};
+\node[box, right=2.8cm of ui] (api) {\textbf{Express REST API}\\ \code{src/app.js}\\ \code{src/validation.js}};
+\node[box, right=1.8cm of api] (db) {\textbf{SQLite file}\\ \code{src/db.js}\\ users, items,\\ requests, sessions};
+\draw[arr] ([yshift=3mm]ui.east) -- node[lbl, above]{HTTP + JSON} ([yshift=3mm]api.west);
+\draw[arr] ([yshift=-3mm]api.west) -- node[lbl, below]{status + JSON} ([yshift=-3mm]ui.east);
+\draw[arr] ([yshift=3mm]api.east) -- node[lbl, above]{SQL} ([yshift=3mm]db.west);
+\draw[arr] ([yshift=-3mm]db.west) -- node[lbl, below]{rows} ([yshift=-3mm]api.east);
+\node[lbl, below=0.8cm of api] (mw) {session check $\rightarrow$ role check $\rightarrow$ CSRF check\\ $\rightarrow$ validation and business rules $\rightarrow$ transaction};
+\draw[thick, dashed] (api.south) -- (mw.north);
+\end{tikzpicture}}
+
+\vspace{1em}
+\small Each event updates one state object, the data is fetched from that
+state, and the screen is rendered again from it.
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{J1: browse, search and filter}
+\begin{columns}[c]
+\begin{column}{0.52\textwidth}
+\includegraphics[width=\linewidth]{j1-filtered.png}
+\end{column}
+\begin{column}{0.45\textwidth}
+\small
+\begin{enumerate}
+\item Tick \emph{Electronics} and \emph{Available now}
+\item \code{state.js} holds the filters
+\item \code{GET /api/items} with \code{category} and \code{available}
+\item One SQL query on \code{items}
+\item 200 with JSON; the cards are rendered again
+\end{enumerate}
+\vspace{0.4em}
+A search with no matches shows a clear empty-state message.
+\end{column}
+\end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\setpresenter{Omar Shibl}
+\begin{frame}{J2: submit a request, checked by the server}
+\begin{columns}[c]
+\begin{column}{0.45\textwidth}
+\includegraphics[width=\linewidth]{j2-confirmation.png}
+\end{column}
+\begin{column}{0.52\textwidth}
+\small
+\textbf{Valid request:} 201, stored row with status \code{pending}.
+
+\vspace{0.4em}
+\textbf{Rules the server enforces:}
+\begin{itemize}
+\item Return on or after pickup, at most 3 days \hfill 400
+\item Pickup not in the past; contact required \hfill 400
+\item Unknown or inactive item \hfill 404
+\item Same student, overlapping dates \hfill 409
+\item Overlaps an approved loan \hfill 409
+\end{itemize}
+Rejected requests save nothing. The overlap check and the insert run in one
+transaction.
+\end{column}
+\end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{J3: staff review and role checks}
+\centering
+\begin{tikzpicture}[
+  st/.style={draw=black, thick, rounded corners=8pt, minimum width=2.2cm,
+    minimum height=0.8cm, font=\small},
+  arr/.style={-{Stealth[length=2.5mm]}, thick}]
+\node[st] (p) {Pending};
+\node[st, right=1.3cm of p] (a) {Approved};
+\node[st, right=1.3cm of a] (u) {Picked up};
+\node[st, right=1.3cm of u] (r) {Returned};
+\node[st, below=0.7cm of p] (x) {Rejected};
+\draw[arr] (p) -- node[above, font=\footnotesize]{staff} (a);
+\draw[arr] (a) -- node[above, font=\footnotesize]{staff} (u);
+\draw[arr] (u) -- node[above, font=\footnotesize]{staff} (r);
+\draw[arr] (p) -- node[right, font=\footnotesize]{staff} (x);
+\end{tikzpicture}
+
+\vspace{0.8em}
+\raggedright\small
+\begin{itemize}
+\item Any other change is refused with 409, and the row stays the same.
+\item Approval rechecks the dates, so one item has one active loan.
+\item \code{PATCH} without a session: 401. As a student: 403.
+\item Data survives a restart: the request is still there after the server
+  is stopped and started on the same file.
+\end{itemize}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Testing and security evidence}
+\begin{columns}[T]
+\begin{column}{0.42\textwidth}
+\small
+\begin{itemize}
+\item \textbf{19 of 19} automated tests pass (Node.js test runner and
+  Supertest)
+\item Recorded run of the real server: \textbf{28 of 28} HTTP and database
+  checks
+\item The suite was re-run on every code commit and caught two real breaks
+\item Keyboard and layout checked by hand in Chrome
+\end{itemize}
+\end{column}
+\begin{column}{0.55\textwidth}
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{4.0cm}@{}}
+\toprule
+Threat & Control \\
+\midrule
+Student changes data & Role checks on every write route \\
+Forged requests & CSRF token on every write \\
+Weak passwords & bcrypt; 20 sign-ins per 15 min \\
+SQL injection & Parameterized queries \\
+Session theft & HttpOnly, SameSite cookies \\
+Default secrets & No start without a secret \\
+\bottomrule
+\end{tabular}
+\end{column}
+\end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\setpresenter{Ahmed Walid}
+\begin{frame}{Diagnosis with too little evidence at first}
+\small
+\textbf{Symptom:} after a \emph{Lab Coat} item was added to the catalogue, one
+test failed: \code{POST /api/items} answered 500, not 201.
+
+\vspace{0.5em}
+\textbf{Why that was not enough:} a 500 does not say whether the server or the
+database failed, and the latest commits only touched the front end.
+
+\vspace{0.5em}
+\textbf{Further evidence:}
+\begin{enumerate}
+\item The re-run on every commit showed the first failing commit.
+\item The database showed the cause: the test added an item with the same
+  name, and the \code{UNIQUE} constraint on \code{items.name} rejected it.
+\end{enumerate}
+
+\vspace{0.5em}
+\textbf{Fix:} the seed item was renamed to \emph{Lab Coat (Size M)}; the suite
+went back to 19 of 19.
+\end{frame}
+
+%----------------------------------------------------------------------
+\setpresenter{}
+\begin{frame}{Limitations and next steps}
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\textbf{Limitations}
+\begin{itemize}\small
+\item Runs locally; one SQLite file, one server
+\item \code{node:sqlite} is still experimental
+\item No dedicated test for the rate limit
+\item One message reads ``A approved request''
+\end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+\textbf{Next steps}
+\begin{itemize}\small
+\item Notifications when a request changes
+\item University sign-in
+\item QR scanning at pickup and return
+\item Arabic interface
+\item Hosting behind HTTPS
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Who presents what}
+\small
+The presentation is split equally. Both of us can answer questions on any
+part.
+
+\vspace{0.6em}
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\textbf{Ahmed Walid (220953)}
+\begin{itemize}
+\item J1 browse, search and filter, end to end
+\item Front-end modules and the state object
+\item Responsive layout and keyboard use
+\item The diagnosis case
+\end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+\textbf{Omar Shibl (231147)}
+\begin{itemize}
+\item J2 submit, with server validation
+\item J3 staff review and role checks
+\item SQLite persistence and the restart check
+\item Security controls and their tests
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+\end{document}

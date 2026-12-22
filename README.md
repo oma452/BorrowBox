@@ -122,10 +122,21 @@ permissions, and CSRF enforcement.
 ## Project documentation
 
 The project scope and role rules are documented in [`docs/scope.md`](docs/scope.md).
-The project report, which maps each marking criterion to the code and the
-evidence, is [`docs/report.md`](docs/report.md) (also as LaTeX, [`docs/report.tex`](docs/report.tex), compiled to [`docs/report.pdf`](docs/report.pdf)). Test results are in
-[`docs/testing-evidence.md`](docs/testing-evidence.md), and recorded evidence
-is in [`docs/evidence/`](docs/evidence/). To re-record the API and database
-evidence, run `node scripts/record-evidence.mjs`.
+The project report follows the course template. It is
+[`docs/report.pdf`](docs/report.pdf) (compiled from
+[`docs/report.tex`](docs/report.tex)), with the same content as a Word file,
+[`docs/report.docx`](docs/report.docx), and as Markdown,
+[`docs/report.md`](docs/report.md).
+
+- Slides: [`docs/slides.pdf`](docs/slides.pdf) (from [`docs/slides.tex`](docs/slides.tex))
+- Live demo script, with who presents each part: [`docs/demo-script.md`](docs/demo-script.md)
+- Test results: [`docs/testing-evidence.md`](docs/testing-evidence.md)
+- Recorded evidence, in `ui`, `http`, `validation`, `quality` and `security`
+  folders: [`docs/evidence/`](docs/evidence/README.md)
+
+To re-record the API and database evidence, run
+`node scripts/record-evidence.mjs`. To print the stored requests during a
+demo, run `node scripts/show-requests.mjs`.
+
 Payments, notifications, university login, barcode scanning, and cloud hosting
 remain out of scope.
