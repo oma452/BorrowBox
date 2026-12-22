@@ -79,9 +79,9 @@ Screenshot: `keyboard-focus-trap.png` (focus outline on the last control in the 
 
 | Check | Done by | Date | Browser | Result / notes |
 |---|---|---|---|---|
-| A. Journey screenshots 1–10 | Screenshots provided by Louai Shible | 22 Dec 2026 | Not recorded | All 10 files present. Items 3, 5, 7 and 9 show less than the step asks; see the notes below. |
-| B. Responsive 1280 / 700 / 390 | Screenshots provided by Louai Shible | 22 Dec 2026 | Not recorded | Present at 1280×900, 700×900 and 390×844. No sideways overflow is visible in any of them. |
-| C. Keyboard steps 1–6 | Screenshot provided by Louai Shible | 22 Dec 2026 | Not recorded | `keyboard-focus-trap.png` shows the open form with the focus outline on its last control, **Send borrowing request** (step 3). Steps 1, 2, 4, 5 and 6 are not recorded by a screenshot; check them by hand before the demo. |
+| A. Journey screenshots 1–10 | Screenshots provided by Louai Shible | 22 Dec 2026 | Chrome | All 10 files present. Items 3, 5, 7 and 9 show less than the step asks; see the notes below. |
+| B. Responsive 1280 / 700 / 390 | Screenshots provided by Louai Shible | 22 Dec 2026 | Chrome | Present at 1280×900, 700×900 and 390×844. No sideways overflow is visible in any of them. |
+| C. Keyboard steps 1–6 | Screenshot provided by Louai Shible | 22 Dec 2026 | Chrome | `keyboard-focus-trap.png` shows the open form with the focus outline on its last control, **Send borrowing request** (step 3). Steps 1, 2, 4, 5 and 6 are not recorded by a screenshot; check them by hand before the demo. |
 
 ### What each picture shows / كل صورة بتوري إيه
 
